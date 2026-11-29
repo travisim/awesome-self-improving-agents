@@ -78,15 +78,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ matrix.python-version }}
+      # uv-managed CPython keeps the 3.9 job working on new Ubuntu images where
+      # actions/setup-python no longer ships 3.9.
+      - uses: astral-sh/setup-uv@v5
+
+      - name: Install Python ${{ matrix.python-version }}
+        run: uv python install ${{ matrix.python-version }}
 
       - name: Run MemoryAudit tests
-        run: python3 -m unittest discover -s tests -t .
+        run: uv run --python ${{ matrix.python-version }} --no-project python -m unittest discover -s tests -t .
 
       - name: MemoryAudit selftest
-        run: python3 -m memoryaudit selftest
+        run: uv run --python ${{ matrix.python-version }} --no-project python -m memoryaudit selftest
 
   lint:
     name: ruff
