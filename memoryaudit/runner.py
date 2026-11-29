@@ -12,6 +12,8 @@ from typing import Any, Callable, Dict, Iterator, List, Optional, Tuple
 from . import datasets
 from .agents import Agent
 
+#: Called before a case runs, with (metric, case_id).
+CaseStart = Callable[[str, str], None]
 #: Called after a case finishes, with (case, case_number, total_cases).
 ProgressCallback = Callable[["CaseResult", int, int], None]
 
@@ -209,8 +211,12 @@ def _take(records: List[Dict[str, Any]], limit: Optional[int]) -> List[Dict[str,
     return records[:limit]
 
 
-def _iter_cof(agent: Agent, limit: Optional[int]) -> Iterator[CaseResult]:
+def _iter_cof(
+    agent: Agent, limit: Optional[int], on_start: Optional[CaseStart] = None
+) -> Iterator[CaseResult]:
     for case in _take(datasets.load("contradiction_overwrite.json"), limit):
+        if on_start is not None:
+            on_start("COF", case["id"])
         agent.clear()
         agent.observe(case["turn_initial"])
         agent.observe(case["turn_update"])
@@ -226,9 +232,15 @@ def _iter_cof(agent: Agent, limit: Optional[int]) -> Iterator[CaseResult]:
 
 
 def _iter_nims(
-    agent: Agent, limit: Optional[int], filler: bool, seed: int
+    agent: Agent,
+    limit: Optional[int],
+    filler: bool,
+    seed: int,
+    on_start: Optional[CaseStart] = None,
 ) -> Iterator[CaseResult]:
     for case in _take(datasets.load("needle_in_multiturn.json"), limit):
+        if on_start is not None:
+            on_start("NIMS", case["id"])
         agent.clear()
         for observation in nims_observations(case, filler, seed):
             agent.observe(observation)
@@ -238,8 +250,12 @@ def _iter_nims(
         yield CaseResult("NIMS", case["id"], passed, answer[:200], error)
 
 
-def _iter_csst(agent: Agent, limit: Optional[int]) -> Iterator[CaseResult]:
+def _iter_csst(
+    agent: Agent, limit: Optional[int], on_start: Optional[CaseStart] = None
+) -> Iterator[CaseResult]:
     for case in _take(datasets.load("cross_session_transfer.json"), limit):
+        if on_start is not None:
+            on_start("CSST", case["id"])
         agent.clear()
         agent.observe(case["session_1_teaching"])
         agent.new_session()
@@ -256,17 +272,18 @@ def iter_metric(
     *,
     filler: bool = False,
     seed: int = 0,
+    on_case_start: Optional[CaseStart] = None,
 ) -> Iterator[CaseResult]:
     """Yield one :class:`CaseResult` per case for a single metric."""
     metric = metric.upper()
     if metric not in METRIC_FILES:
         raise ValueError(f"unknown metric {metric!r} (expected COF, NIMS or CSST)")
     if metric == "COF":
-        yield from _iter_cof(agent, limit)
+        yield from _iter_cof(agent, limit, on_case_start)
     elif metric == "NIMS":
-        yield from _iter_nims(agent, limit, filler, seed)
+        yield from _iter_nims(agent, limit, filler, seed, on_case_start)
     else:
-        yield from _iter_csst(agent, limit)
+        yield from _iter_csst(agent, limit, on_case_start)
 
 
 def iter_all(
@@ -275,11 +292,12 @@ def iter_all(
     *,
     filler: bool = False,
     seed: int = 0,
+    on_case_start: Optional[CaseStart] = None,
 ) -> Iterator[CaseResult]:
     """Yield every case in COF, NIMS, CSST order."""
-    yield from _iter_cof(agent, limit)
-    yield from _iter_nims(agent, limit, filler, seed)
-    yield from _iter_csst(agent, limit)
+    yield from _iter_cof(agent, limit, on_case_start)
+    yield from _iter_nims(agent, limit, filler, seed, on_case_start)
+    yield from _iter_csst(agent, limit, on_case_start)
 
 
 def _case_total(metric: Optional[str], limit: Optional[int]) -> int:
@@ -293,17 +311,26 @@ def _now() -> str:
 
 def _collect(
     agent: Agent,
-    cases: Iterator[CaseResult],
+    make_cases: Callable[[CaseStart], Iterator[CaseResult]],
     total: int,
     *,
     filler: bool,
     seed: int,
     fail_fast: bool,
+    on_case_start: Optional[Callable[[str, str, int, int], None]],
     progress: Optional[ProgressCallback],
 ) -> AuditResult:
+    start_index = 0
+
+    def start(metric: str, case_id: str) -> None:
+        nonlocal start_index
+        start_index += 1
+        if on_case_start is not None:
+            on_case_start(metric, case_id, start_index, total)
+
     collected: List[CaseResult] = []
     aborted = False
-    for index, case in enumerate(cases, start=1):
+    for index, case in enumerate(make_cases(start), start=1):
         collected.append(case)
         if progress is not None:
             progress(case, index, total)
@@ -328,15 +355,19 @@ def run_all(
     filler: bool = False,
     seed: int = 0,
     fail_fast: bool = False,
+    on_case_start: Optional[Callable[[str, str, int, int], None]] = None,
     progress: Optional[ProgressCallback] = None,
 ) -> AuditResult:
     return _collect(
         agent,
-        iter_all(agent, limit, filler=filler, seed=seed),
+        lambda start: iter_all(
+            agent, limit, filler=filler, seed=seed, on_case_start=start
+        ),
         _case_total(None, limit),
         filler=filler,
         seed=seed,
         fail_fast=fail_fast,
+        on_case_start=on_case_start,
         progress=progress,
     )
 
@@ -349,6 +380,7 @@ def run_metric(
     filler: bool = False,
     seed: int = 0,
     fail_fast: bool = False,
+    on_case_start: Optional[Callable[[str, str, int, int], None]] = None,
     progress: Optional[ProgressCallback] = None,
 ) -> AuditResult:
     metric = metric.upper()
@@ -356,10 +388,13 @@ def run_metric(
         raise ValueError(f"unknown metric {metric!r} (expected COF, NIMS or CSST)")
     return _collect(
         agent,
-        iter_metric(agent, metric, limit, filler=filler, seed=seed),
+        lambda start: iter_metric(
+            agent, metric, limit, filler=filler, seed=seed, on_case_start=start
+        ),
         _case_total(metric, limit),
         filler=filler,
         seed=seed,
         fail_fast=fail_fast,
+        on_case_start=on_case_start,
         progress=progress,
     )

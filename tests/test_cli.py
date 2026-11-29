@@ -23,7 +23,8 @@ class CliTests(unittest.TestCase):
             ["run", "--agent", "baseline", "--metric", "COF", "--limit", "1"]
         )
         self.assertEqual(code, 0)
-        self.assertIn("[1/1] COF cof-001", stderr)
+        self.assertIn("[1/1] COF cof-001 running...", stderr)
+        self.assertRegex(stderr, r"\[1/1\] COF cof-001 (PASS|FAIL|ERROR)")
         self.assertNotIn("[1/1]", stdout)
 
     def test_quiet_suppresses_progress_and_terminal(self):

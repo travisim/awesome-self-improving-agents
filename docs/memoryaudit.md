@@ -79,10 +79,13 @@ an actionable error, never a fake result.
 | `--json FILE` / `--badge FILE` | Write the report / SVG badge |
 | `--quiet` | Suppress terminal output and progress |
 
-Progress lines go to stderr as each case finishes:
+Progress lines go to stderr: one before each case starts (so a slow command
+agent shows that it is alive) and one when it finishes.
 
 ```
+[1/23] COF cof-001 running...
 [1/23] COF cof-001 PASS
+[2/23] COF cof-002 running...
 [2/23] COF cof-002 FAIL
 ```
 

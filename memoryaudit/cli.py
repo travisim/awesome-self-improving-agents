@@ -18,6 +18,14 @@ def _status(case: runner.CaseResult) -> str:
     return "PASS" if case.passed else "FAIL"
 
 
+def _progress_start(metric: str, case_id: str, index: int, total: int) -> None:
+    print(
+        f"[{index}/{total}] {metric} {case_id} running...",
+        file=sys.stderr,
+        flush=True,
+    )
+
+
 def _progress(case: runner.CaseResult, index: int, total: int) -> None:
     print(
         f"[{index}/{total}] {case.metric} {case.case_id} {_status(case)}",
@@ -38,6 +46,7 @@ def _cmd_run(args: argparse.Namespace) -> int:
         "filler": args.filler,
         "seed": args.seed,
         "fail_fast": args.fail_fast,
+        "on_case_start": None if args.quiet else _progress_start,
         "progress": None if args.quiet else _progress,
     }
     try:
