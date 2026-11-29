@@ -35,6 +35,10 @@ def dataset_dir() -> Path:
             raise FileNotFoundError("MEMORYAUDIT_DATASETS is not a directory: %s" % path)
         return path
 
+    packaged = Path(__file__).resolve().parent / "data"
+    if (packaged / "contradiction_overwrite.json").exists():
+        return packaged
+
     here = Path(__file__).resolve()
     for parent in here.parents:
         candidate = parent / "benchmarks" / "dataset"

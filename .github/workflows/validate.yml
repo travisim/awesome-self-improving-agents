@@ -61,6 +61,9 @@ jobs:
       - name: Compile Python sources
         run: python3 -m compileall -q benchmarks/runner memoryaudit
 
+      - name: Check packaged datasets are in sync
+        run: python3 tools/sync_datasets.py --check
+
       - name: Run MemoryAudit tests
         run: python3 -m unittest discover -s tests -t .
 

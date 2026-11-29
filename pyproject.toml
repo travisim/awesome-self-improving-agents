@@ -9,7 +9,7 @@ description = "A local, vendor-neutral audit for AI agent memory: run COF/NIMS/C
 readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "MIT" }
-authors = [{ name = "Travis Sim", url = "https://github.com/travisim" }]
+authors = [{ name = "Travis Sim" }]
 keywords = [
   "ai-agents", "agent-memory", "memory-benchmark", "llm", "claude-code",
   "cursor", "codex", "mcp", "evaluation", "reproducibility",
@@ -31,6 +31,9 @@ memoryaudit = "memoryaudit.cli:main"
 
 [tool.setuptools]
 packages = ["memoryaudit"]
+
+[tool.setuptools.package-data]
+memoryaudit = ["data/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
