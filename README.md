@@ -71,6 +71,25 @@ The loop is only closed if step **P** changes behavior on the *next* task. A ret
 
 ---
 
+## 🔬 MemoryAudit — audit your own agent
+
+A local, vendor-neutral audit for agent memory. It runs these scenarios against an agent **you** supply and produces a reproducible scorecard — no leaderboard you can't re-run.
+
+```bash
+pip install -e .
+memoryaudit list
+memoryaudit selftest
+memoryaudit run --agent "command:your-agent" --json report.json --badge badge.svg
+```
+
+Every report records the agent spec, the dataset SHA-256 hashes and a timestamp, so the same run can be reproduced by someone else. It ships no model results: every number is computed in the run that produced it.
+
+Two agent modes: `baseline` (a keyword-retrieval reference that measures a memory backend) and `command:<cmd>` (shells out per question, so you can audit Claude Code, Cursor, Codex or a local model).
+
+👉 **[docs/memoryaudit.md](docs/memoryaudit.md)** — agent contract, scoring rules, JSON schema, and honest limitations.
+
+---
+
 ## 🏛️ The Five Pillars
 
 ### 1. Memory — *remembering* → [docs/memory-shapes.md](docs/memory-shapes.md)

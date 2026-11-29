@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "memoryaudit"
+version = "0.1.0"
+description = "A local, vendor-neutral audit for AI agent memory: run COF/NIMS/CSST against your own agent and get a reproducible scorecard."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Travis Sim", url = "https://github.com/travisim" }]
+keywords = [
+  "ai-agents", "agent-memory", "memory-benchmark", "llm", "claude-code",
+  "cursor", "codex", "mcp", "evaluation", "reproducibility",
+]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/travisim/awesome-self-improving-agents"
+Issues = "https://github.com/travisim/awesome-self-improving-agents/issues"
+
+[project.scripts]
+memoryaudit = "memoryaudit.cli:main"
+
+[tool.setuptools]
+packages = ["memoryaudit"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -59,4 +59,10 @@ jobs:
           PY
 
       - name: Compile Python sources
-        run: python3 -m compileall -q benchmarks/runner
+        run: python3 -m compileall -q benchmarks/runner memoryaudit
+
+      - name: Run MemoryAudit tests
+        run: python3 -m unittest discover -s tests -t .
+
+      - name: MemoryAudit selftest
+        run: python3 -m memoryaudit selftest
