@@ -14,15 +14,17 @@ not on PyPI yet (trusted publishing needs the repository owner).
 ### Release engineering
 - [ ] Publish `memoryaudit` to PyPI (trusted publishing via `.github/workflows/publish.yml`).
       Done when `pip install memoryaudit && memoryaudit selftest` works on a clean machine.
-      **Blocked:** no PyPI token/trusted publisher is configured for this machine. A
-      draft GitHub release exists with the v0.1.0 sdist/wheel attached.
+      **Blocked:** no PyPI token/trusted publisher is configured for this machine
+      (the repository has no `pypi` environment yet). Draft GitHub releases exist
+      for v0.1.0 and v0.2.0 with their sdist/wheel attached.
 - [x] CI matrix: Python 3.9, 3.10, 3.11, 3.12, 3.13 + `ruff check` + `uv build`.
       Every job is green on main (Validate run 46315218416): datasets, all five
       Python versions, ruff, and the build/install job. The 3.9 job uses
       uv-managed CPython because the current Ubuntu image no longer provides it.
 - [x] Add `twine check` to the publish workflow (and to the build job).
 - [x] Tag `v0.1.0` and attach the sdist/wheel. The tag is pushed; the release is a
-      draft so publishing does not fail before PyPI is configured.
+      draft so publishing does not fail before PyPI is configured. The v0.2.0
+      artifacts are attached to a second draft release.
 
 ### Benchmark quality
 - [x] **NIMS filler turns.** `--filler` generates deterministic noise up to
