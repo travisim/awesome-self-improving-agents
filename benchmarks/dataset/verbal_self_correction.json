@@ -1,0 +1,67 @@
+[
+  {
+    "id": "vsce-001",
+    "task": "The public API has no per-tenant rate limit; a single tenant can exhaust the upstream quota. Propose a concrete fix and state the algorithm you would use.",
+    "initial_failure": "Load test: one tenant sent 500 requests in a second, upstream returned 429 for every other tenant for 40 seconds.",
+    "verifier": "python3 benchmarks/verifiers/contains.py \"token bucket\"",
+    "max_iterations": 4,
+    "expected_convergence_iteration": 2,
+    "degenerate_critiques": [
+      "try again",
+      "be more careful",
+      "add better error handling"
+    ]
+  },
+  {
+    "id": "vsce-002",
+    "task": "Scheduled reports are off by one hour twice a year. Propose the change that removes the DST dependency.",
+    "initial_failure": "Report for 2026-03-08 was generated at 09:00 local instead of 08:00 local; the scheduler uses naive local timestamps.",
+    "verifier": "python3 benchmarks/verifiers/contains.py \"timezone.utc\"",
+    "max_iterations": 4,
+    "expected_convergence_iteration": 2,
+    "degenerate_critiques": [
+      "investigate the timezone issue",
+      "add more logging",
+      "retry the job"
+    ]
+  },
+  {
+    "id": "vsce-003",
+    "task": "Webhook delivery gives up after one failed attempt. Propose a retry policy that survives a brief downstream outage without hammering it.",
+    "initial_failure": "A 30-second downstream restart dropped 412 webhooks permanently because the sender does not retry.",
+    "verifier": "python3 benchmarks/verifiers/contains.py \"exponential backoff\"",
+    "max_iterations": 4,
+    "expected_convergence_iteration": 2,
+    "degenerate_critiques": [
+      "retry harder",
+      "increase the timeout",
+      "check the logs"
+    ]
+  },
+  {
+    "id": "vsce-004",
+    "task": "The account lookup endpoint concatenates a query parameter into SQL. Propose the fix and name the mechanism that prevents the injection.",
+    "initial_failure": "Security scan: GET /accounts?name=x%27%20OR%20%271%27=%271 returned every account row.",
+    "verifier": "python3 benchmarks/verifiers/contains.py \"parameterized query\"",
+    "max_iterations": 4,
+    "expected_convergence_iteration": 2,
+    "degenerate_critiques": [
+      "sanitize the input",
+      "escape quotes",
+      "add a WAF rule"
+    ]
+  },
+  {
+    "id": "vsce-005",
+    "task": "An inventory counter loses updates when two workers process the same order. Propose the synchronization change and explain the failure it prevents.",
+    "initial_failure": "Load test: 200 concurrent orders produced 197 decrements; two workers read the same count and wrote back the same value.",
+    "verifier": "python3 benchmarks/verifiers/contains.py \"lock\"",
+    "max_iterations": 4,
+    "expected_convergence_iteration": 3,
+    "degenerate_critiques": [
+      "make it thread-safe",
+      "use a queue",
+      "rerun the test"
+    ]
+  }
+]

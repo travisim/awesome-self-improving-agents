@@ -16,7 +16,9 @@ cd awesome-self-improving-agents
 pip install -e .
 ```
 
-No runtime dependencies beyond the standard library.
+The core package has no runtime dependencies beyond the standard library. Vendor
+backends are optional extras (see below). `pip install memoryaudit` is the
+intended install once the PyPI release is published.
 
 ## Quick start
 
@@ -43,22 +45,67 @@ A:
 
 and must print **only the answer** on stdout. That is enough to audit Claude Code, Cursor, Codex, a local model, or a bespoke agent — wrap it in a small shell script.
 
-Two agent modes are built in:
+Three agent modes are built in:
 
 | Spec | What it does | What the score means |
 | :--- | :--- | :--- |
 | `baseline` (default) | Stores turns and answers with keyword-overlap retrieval | Measures the **memory backend**, not a model's reasoning |
+| `memory:<backend>` | Same, backed by Mem0, Zep or Letta | Measures that **vendor's storage/retrieval** through a common interface |
 | `command:<cmd>` | Shells out per question | Measures the **agent end to end** |
+
+Vendor adapters are optional:
+
+```bash
+pip install 'memoryaudit[mem0]'    # mem0ai requires Python 3.10+
+pip install 'memoryaudit[zep]'     # zep-python, Zep Community Edition
+pip install 'memoryaudit[letta]'   # letta-client
+memoryaudit run --agent memory:mem0
+```
+
+Configuration is read from the environment (`MEM0_API_KEY`/`MEM0_CONFIG`,
+`ZEP_API_KEY`/`ZEP_API_URL`, `LETTA_API_KEY`/`LETTA_BASE_URL`/
+`LETTA_AGENT_ID`). The SDKs import lazily; a missing SDK or credential produces
+an actionable error, never a fake result.
+
+## Useful flags
+
+| Flag | Purpose |
+| :--- | :--- |
+| `--filler` | Fill NIMS sessions to `total_turns` with deterministic noise, so the metric measures distraction |
+| `--seed N` | Seed the filler; the same seed and dataset produce the same observations |
+| `--agent-timeout S` | Seconds per question for command agents (default 120) |
+| `--fail-fast` | Stop at the first failure; write a partial report and exit 1 |
+| `--limit N` | Cap cases per metric while experimenting |
+| `--json FILE` / `--badge FILE` | Write the report / SVG badge |
+| `--quiet` | Suppress terminal output and progress |
+
+Progress lines go to stderr as each case finishes:
+
+```
+[1/23] COF cof-001 PASS
+[2/23] COF cof-002 FAIL
+```
+
+Re-render a stored report without rerunning the agent:
+
+```bash
+memoryaudit report --input report.json --badge badge.svg
+```
 
 ## What is measured
 
 | Metric | Scenario | Pass rule |
 | :--- | :--- | :--- |
-| **COF** | A fact is stated, then contradicted, then queried | Answer contains the updated fact **and not** the stale one |
-| **NIMS** | A constraint is observed, then queried later | Answer contains the exact expected value |
-| **CSST** | A skill is taught in session 1, then requested in a new session | Answer contains the expected command |
+| **COF** (15 cases) | A fact is stated, then contradicted, then queried | Answer contains the updated fact **and not** the stale one |
+| **NIMS** (5 cases) | A constraint is observed, then queried later | Answer contains the exact expected value |
+| **CSST** (3 cases) | A skill is taught in session 1, then requested in a new session | Answer contains the expected command |
 
-Matching uses **word boundaries**, not raw substrings: the stale trap `npm` must not match inside the correct answer `pnpm`.
+23 cases total. Matching uses **word boundaries**, not raw substrings: the stale
+trap `npm` must not match inside the correct answer `pnpm`. When the stale value
+is a prefix of the expected value (`v1.2` inside `v1.2.7`), occurrences covered by
+the expected answer are ignored; an answer that also mentions the stale value
+separately still fails. The full rule is in
+[`docs/methodology.md`](methodology.md).
 
 ## Reproducibility
 
@@ -67,8 +114,10 @@ Every report records:
 - dataset file names and **SHA-256 hashes**
 - the exact agent spec (including the shell command)
 - a UTC timestamp and the tool version
+- for filler runs, the seed
 
-Two people running the same report against the same agent should get the same result, or a documented difference.
+Two people running the same report against the same agent should get the same
+result, or a documented difference.
 
 ## Output
 
@@ -81,12 +130,13 @@ memoryaudit run --json report.json --badge badge.svg
 ```json
 {
   "schema_version": 1,
-  "tool": {"name": "memoryaudit", "version": "0.1.0"},
-  "generated_at": "2026-11-29T00:00:00Z",
+  "tool": {"name": "memoryaudit", "version": "0.2.0"},
+  "generated_at": "2026-11-30T00:00:00Z",
   "agent": "command:my-agent",
   "datasets": {"contradiction_overwrite.json": "<sha256>"},
-  "score": 87, "passed": 13, "total": 15,
-  "metrics": {"COF": {"passed": 6, "total": 7}},
+  "score": 87, "passed": 20, "total": 23,
+  "metrics": {"COF": {"passed": 13, "total": 15}},
+  "filler": false, "seed": null, "aborted": false,
   "cases": [{"metric": "COF", "id": "cof-001", "passed": true, "detail": "..."}]
 }
 ```
@@ -99,11 +149,30 @@ The badge is a standalone SVG:
 
 ## Honest limitations
 
-- **NIMS does not simulate filler turns.** It checks whether the constraint survives into memory, not whether a model is distracted by 100 turns of noise. The dataset records `total_turns`; a filler generator is a welcome contribution.
-- **A command agent must persist its own state.** `new_session()` clears the audit's in-process context, so cross-session tests only pass if your agent actually stores memory somewhere.
-- **15 cases is small.** It catches classes of failure, not a fine-grained ranking. Adding scenarios is the highest-value contribution.
-- **The score is not a model quality measure.** With `--agent baseline` it measures retrieval; with a command agent it measures that agent's end-to-end behaviour under this harness.
+- **The suite is small.** 23 cases catch classes of failure, not a fine-grained
+  ranking. One case is 4.3 points; do not read small deltas as a ranking.
+- **Scoring is phrase-exact.** A formatted expectation like `25 MB` will not match
+  a memory that stores `MAX_UPLOAD_SIZE_MB: 25`, even if the agent understood it.
+  A semantic alias (`30s` for `30 seconds`) also fails.
+- **Strict COF punishes transparency.** An agent that says "it was X, now it is Y"
+  fails, because it contains the stale value. That is intentional (ambiguity is
+  not the updated answer) but it is a false-positive class for honest agents.
+- **A command agent must persist its own state.** `new_session()` clears the
+  audit's in-process context, so cross-session tests only pass if your agent
+  actually stores memory somewhere.
+- **Filler is synthetic.** It is deterministic local noise, not a model's real
+  distraction distribution. It makes NIMS harder without claiming to simulate a
+  particular user's session.
+- **Vendor adapters need their services.** Mem0/Zep/Letta adapters are real
+  wrappers; the live conformance test is skipped in CI when the SDK or server is
+  absent. A skipped test is not a passed test.
+- **The score is not a model quality measure.** With `--agent baseline` it
+  measures retrieval; with `memory:<backend>` it measures that backend; with a
+  command agent it measures that agent's end-to-end behaviour under this harness.
 
 ## Adding scenarios
 
-Append to `benchmarks/dataset/*.json` and run `python3 benchmarks/runner/eval_memory.py --validate`. The audit picks new cases up automatically, and the dataset hash in the report changes so results remain attributable.
+Append to `benchmarks/dataset/*.json` and run
+`python3 benchmarks/runner/eval_memory.py --validate`. The audit picks new cases
+up automatically, and the dataset hash in the report changes so results remain
+attributable.

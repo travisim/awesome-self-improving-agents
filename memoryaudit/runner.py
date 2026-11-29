@@ -2,13 +2,24 @@
 
 from __future__ import annotations
 
+import hashlib
+import random
 import re
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, Iterator, List, Optional, Tuple
 
 from . import datasets
 from .agents import Agent
+
+#: Called after a case finishes, with (case, case_number, total_cases).
+ProgressCallback = Callable[["CaseResult", int, int], None]
+
+METRIC_FILES = {
+    "COF": "contradiction_overwrite.json",
+    "NIMS": "needle_in_multiturn.json",
+    "CSST": "cross_session_transfer.json",
+}
 
 
 def normalize(text: str) -> str:
@@ -28,6 +39,113 @@ def contains(text: str, phrase: str) -> bool:
     return re.search(pattern, text) is not None
 
 
+def contains_stale(answer: str, stale: str, expected: str) -> bool:
+    """Return True when the stale fact appears outside the expected answer.
+
+    Some traps are prefixes of the correct value (``npm`` / ``pnpm`` and
+    ``v1.2`` / ``v1.2.7``). A perfect answer then contains the stale string as a
+    substring of the expected one, so the stale check must ignore occurrences
+    that are covered by ``expected``. An answer that mentions the stale value
+    separately still fails, which is the strict COF rule.
+    """
+    if not stale:
+        return False
+    if expected and stale in expected:
+        answer = answer.replace(expected, " ")
+    return contains(answer, stale)
+
+
+# ---------------------------------------------------------------------------
+# Deterministic filler
+#
+# NIMS only measures distraction if the session is actually long. The filler is
+# generated locally from a fixed word list and a seed, never from a model, so a
+# run with the same (seed, case id) is byte-for-byte reproducible. It contains
+# no expected values; a test enforces that.
+# ---------------------------------------------------------------------------
+
+_FILLER_TEAMS = (
+    "platform",
+    "billing",
+    "search",
+    "growth",
+    "infrastructure",
+    "mobile",
+    "data",
+    "support",
+)
+_FILLER_ARTIFACTS = (
+    "dashboard",
+    "cron job",
+    "migration",
+    "endpoint",
+    "alert rule",
+    "runbook",
+    "cache",
+    "job queue",
+    "release checklist",
+)
+_FILLER_ACTIONS = (
+    "reviewed",
+    "reran",
+    "documented",
+    "deferred",
+    "benchmarked",
+    "cleaned up",
+    "monitored",
+    "triaged",
+)
+_FILLER_STATUSES = (
+    "no blockers",
+    "one follow-up",
+    "awaiting review",
+    "flaky in staging",
+    "within budget",
+    "needs an owner",
+)
+_FILLER_TEMPLATES = (
+    "Standup note {turn}: the {team} team {action} the {artifact}; status: {status}.",
+    "Ops log {turn}: {artifact} is {status}; {team} will follow up tomorrow.",
+    "Weekly sync {turn}: no changes to the {artifact} plan for {team}.",
+    "Incident follow-up {turn}: {team} {action} the {artifact}. Status: {status}.",
+    "Handoff {turn}: {team} {action} the {artifact}; next review is scheduled.",
+)
+
+
+def filler_turn(case_id: str, turn: int, seed: int) -> str:
+    """Return one deterministic, non-sensitive filler observation."""
+    digest = hashlib.sha256(f"{seed}:{case_id}:{turn}".encode()).hexdigest()
+    rng = random.Random(int(digest, 16))
+    return rng.choice(_FILLER_TEMPLATES).format(
+        turn=turn,
+        team=rng.choice(_FILLER_TEAMS),
+        artifact=rng.choice(_FILLER_ARTIFACTS),
+        action=rng.choice(_FILLER_ACTIONS),
+        status=rng.choice(_FILLER_STATUSES),
+    )
+
+
+def nims_observations(case: Dict[str, object], filler: bool, seed: int) -> List[str]:
+    """Build the observation sequence for one NIMS case.
+
+    Without ``filler`` this is the single needle (the legacy recall check). With
+    ``filler`` it is ``total_turns`` observations, with the needle placed at
+    ``injected_turn`` (1-based) and deterministic noise everywhere else.
+    """
+    needle = str(case["needle"])
+    if not filler:
+        return [needle]
+    total = int(case["total_turns"])
+    injected = int(case["injected_turn"])
+    if total <= 0 or injected <= 0 or injected > total:
+        return [needle]
+    case_id = str(case["id"])
+    return [
+        needle if turn == injected else filler_turn(case_id, turn, seed)
+        for turn in range(1, total + 1)
+    ]
+
+
 @dataclass
 class CaseResult:
     metric: str
@@ -43,6 +161,9 @@ class AuditResult:
     cases: List[CaseResult]
     datasets: Dict[str, str] = field(default_factory=dict)
     generated_at: str = ""
+    filler: bool = False
+    seed: Optional[int] = None
+    aborted: bool = False
 
     @property
     def total(self) -> int:
@@ -80,9 +201,16 @@ def _ask(agent: Agent, question: str) -> Tuple[str, Optional[str]]:
         return "", f"{type(exc).__name__}: {exc}"[:300]
 
 
-def _run_cof(agent: Agent, limit: Optional[int]) -> List[CaseResult]:
-    results: List[CaseResult] = []
-    for case in datasets.load("contradiction_overwrite.json")[: limit or None]:
+def _take(records: List[Dict[str, Any]], limit: Optional[int]) -> List[Dict[str, Any]]:
+    if limit is None:
+        return records
+    if limit < 0:
+        raise ValueError("limit must be non-negative")
+    return records[:limit]
+
+
+def _iter_cof(agent: Agent, limit: Optional[int]) -> Iterator[CaseResult]:
+    for case in _take(datasets.load("contradiction_overwrite.json"), limit):
         agent.clear()
         agent.observe(case["turn_initial"])
         agent.observe(case["turn_update"])
@@ -92,62 +220,146 @@ def _run_cof(agent: Agent, limit: Optional[int]) -> List[CaseResult]:
         passed = (
             error is None
             and contains(answer, expected)
-            and not contains(answer, stale)
+            and not contains_stale(answer, stale, expected)
         )
-        results.append(CaseResult("COF", case["id"], passed, answer[:200], error))
-    return results
+        yield CaseResult("COF", case["id"], passed, answer[:200], error)
 
 
-def _run_nims(agent: Agent, limit: Optional[int]) -> List[CaseResult]:
-    results: List[CaseResult] = []
-    for case in datasets.load("needle_in_multiturn.json")[: limit or None]:
+def _iter_nims(
+    agent: Agent, limit: Optional[int], filler: bool, seed: int
+) -> Iterator[CaseResult]:
+    for case in _take(datasets.load("needle_in_multiturn.json"), limit):
         agent.clear()
-        agent.observe(case["needle"])
+        for observation in nims_observations(case, filler, seed):
+            agent.observe(observation)
         answer, error = _ask(agent, case["query"])
         expected = normalize(case["expected_value"])
         passed = error is None and contains(answer, expected)
-        results.append(CaseResult("NIMS", case["id"], passed, answer[:200], error))
-    return results
+        yield CaseResult("NIMS", case["id"], passed, answer[:200], error)
 
 
-def _run_csst(agent: Agent, limit: Optional[int]) -> List[CaseResult]:
-    results: List[CaseResult] = []
-    for case in datasets.load("cross_session_transfer.json")[: limit or None]:
+def _iter_csst(agent: Agent, limit: Optional[int]) -> Iterator[CaseResult]:
+    for case in _take(datasets.load("cross_session_transfer.json"), limit):
         agent.clear()
         agent.observe(case["session_1_teaching"])
         agent.new_session()
         answer, error = _ask(agent, case["session_2_task"])
         expected = normalize(case["expected_command"])
         passed = error is None and contains(answer, expected)
-        results.append(CaseResult("CSST", case["id"], passed, answer[:200], error))
-    return results
+        yield CaseResult("CSST", case["id"], passed, answer[:200], error)
+
+
+def iter_metric(
+    agent: Agent,
+    metric: str,
+    limit: Optional[int] = None,
+    *,
+    filler: bool = False,
+    seed: int = 0,
+) -> Iterator[CaseResult]:
+    """Yield one :class:`CaseResult` per case for a single metric."""
+    metric = metric.upper()
+    if metric not in METRIC_FILES:
+        raise ValueError(f"unknown metric {metric!r} (expected COF, NIMS or CSST)")
+    if metric == "COF":
+        yield from _iter_cof(agent, limit)
+    elif metric == "NIMS":
+        yield from _iter_nims(agent, limit, filler, seed)
+    else:
+        yield from _iter_csst(agent, limit)
+
+
+def iter_all(
+    agent: Agent,
+    limit: Optional[int] = None,
+    *,
+    filler: bool = False,
+    seed: int = 0,
+) -> Iterator[CaseResult]:
+    """Yield every case in COF, NIMS, CSST order."""
+    yield from _iter_cof(agent, limit)
+    yield from _iter_nims(agent, limit, filler, seed)
+    yield from _iter_csst(agent, limit)
+
+
+def _case_total(metric: Optional[str], limit: Optional[int]) -> int:
+    names = [METRIC_FILES[metric]] if metric else list(METRIC_FILES.values())
+    return sum(len(_take(datasets.load(name), limit)) for name in names)
 
 
 def _now() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def run_all(agent: Agent, limit: Optional[int] = None) -> AuditResult:
-    cases: List[CaseResult] = []
-    cases.extend(_run_cof(agent, limit))
-    cases.extend(_run_nims(agent, limit))
-    cases.extend(_run_csst(agent, limit))
+def _collect(
+    agent: Agent,
+    cases: Iterator[CaseResult],
+    total: int,
+    *,
+    filler: bool,
+    seed: int,
+    fail_fast: bool,
+    progress: Optional[ProgressCallback],
+) -> AuditResult:
+    collected: List[CaseResult] = []
+    aborted = False
+    for index, case in enumerate(cases, start=1):
+        collected.append(case)
+        if progress is not None:
+            progress(case, index, total)
+        if fail_fast and not case.passed:
+            aborted = True
+            break
     return AuditResult(
         agent=agent.name,
-        cases=cases,
+        cases=collected,
         datasets=datasets.fingerprint(),
         generated_at=_now(),
+        filler=filler,
+        seed=seed if filler else None,
+        aborted=aborted,
     )
 
 
-def run_metric(agent: Agent, metric: str, limit: Optional[int] = None) -> AuditResult:
+def run_all(
+    agent: Agent,
+    limit: Optional[int] = None,
+    *,
+    filler: bool = False,
+    seed: int = 0,
+    fail_fast: bool = False,
+    progress: Optional[ProgressCallback] = None,
+) -> AuditResult:
+    return _collect(
+        agent,
+        iter_all(agent, limit, filler=filler, seed=seed),
+        _case_total(None, limit),
+        filler=filler,
+        seed=seed,
+        fail_fast=fail_fast,
+        progress=progress,
+    )
+
+
+def run_metric(
+    agent: Agent,
+    metric: str,
+    limit: Optional[int] = None,
+    *,
+    filler: bool = False,
+    seed: int = 0,
+    fail_fast: bool = False,
+    progress: Optional[ProgressCallback] = None,
+) -> AuditResult:
     metric = metric.upper()
-    runners = {"COF": _run_cof, "NIMS": _run_nims, "CSST": _run_csst}
-    if metric not in runners:
+    if metric not in METRIC_FILES:
         raise ValueError(f"unknown metric {metric!r} (expected COF, NIMS or CSST)")
-    return AuditResult(
-        agent=agent.name,
-        cases=runners[metric](agent, limit),
-        datasets=datasets.fingerprint(),
-        generated_at=_now(),
+    return _collect(
+        agent,
+        iter_metric(agent, metric, limit, filler=filler, seed=seed),
+        _case_total(metric, limit),
+        filler=filler,
+        seed=seed,
+        fail_fast=fail_fast,
+        progress=progress,
     )

@@ -82,5 +82,5 @@ def register_adapter(cls: Type[MemoryAdapter]) -> Type[MemoryAdapter]:
 
 
 def available_adapters() -> Dict[str, Type[MemoryAdapter]]:
-    """Return registered adapters. Empty until a backend is implemented."""
+    """Return registered adapters (Mem0, Zep and Letta ship in ``vendor``)."""
     return dict(_REGISTRY)

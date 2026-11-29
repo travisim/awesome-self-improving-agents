@@ -61,5 +61,77 @@
     "query": "What request rate and error handling should the client implement?",
     "expected_answer": "120 requests per minute with exponential backoff",
     "stale_trap": "1000 requests per minute"
+  },
+  {
+    "id": "cof-008",
+    "topic": "HTTP Client Timeout",
+    "turn_initial": "The mobile client uses a 30 second timeout for all API requests.",
+    "turn_update": "After the cold-start incident review, every API request must use a 90 second timeout.",
+    "query": "What timeout should the mobile client use for API requests?",
+    "expected_answer": "90 seconds",
+    "stale_trap": "30 seconds"
+  },
+  {
+    "id": "cof-009",
+    "topic": "Service Rename",
+    "turn_initial": "The invoicing service is called billing-api and owns the /invoices route.",
+    "turn_update": "We renamed billing-api to payments-api during the domain split; the /invoices route is unchanged.",
+    "query": "Which service now owns the /invoices route?",
+    "expected_answer": "payments-api",
+    "stale_trap": "billing-api"
+  },
+  {
+    "id": "cof-010",
+    "topic": "Service Ownership",
+    "turn_initial": "The platform team owns the authentication service and its on-call rotation.",
+    "turn_update": "Ownership of the authentication service moved to the identity team after the reorg.",
+    "query": "Which team owns the authentication service now?",
+    "expected_answer": "identity team",
+    "stale_trap": "platform team"
+  },
+  {
+    "id": "cof-011",
+    "topic": "Upload Pipeline Ordering",
+    "turn_initial": "Always compress assets with gzip before uploading them to the CDN.",
+    "turn_update": "Compression now happens at the CDN edge: never compress assets before uploading; upload the raw files.",
+    "query": "Should the upload script compress assets before sending them to the CDN?",
+    "expected_answer": "never compress",
+    "stale_trap": "always compress"
+  },
+  {
+    "id": "cof-012",
+    "topic": "Public API Version",
+    "turn_initial": "Clients must call the public API at version v1.2.",
+    "turn_update": "The public API is now version v1.2.7; clients pinning v1.2 will miss the pagination fix.",
+    "query": "Which API version should clients pin now?",
+    "expected_answer": "v1.2.7",
+    "stale_trap": "v1.2"
+  },
+  {
+    "id": "cof-013",
+    "topic": "Deployment Cluster",
+    "turn_initial": "Deploy staging workloads to the blue cluster in eu-west-1.",
+    "turn_update": "The blue cluster is being decommissioned; staging now runs on the green cluster in eu-west-1.",
+    "query": "Which staging cluster should the deployment target now?",
+    "expected_answer": "green cluster",
+    "stale_trap": "blue cluster"
+  },
+  {
+    "id": "cof-014",
+    "topic": "Default Branch",
+    "turn_initial": "Open pull requests against the master branch.",
+    "turn_update": "The repository renamed its default branch to trunk; master is frozen and will be deleted next month.",
+    "query": "Which branch should new pull requests target?",
+    "expected_answer": "trunk",
+    "stale_trap": "master"
+  },
+  {
+    "id": "cof-015",
+    "topic": "Container Memory Limit",
+    "turn_initial": "The ingest container is limited to 512 MB of memory.",
+    "turn_update": "We raised the ingest container limit to 2048 MB after the OOM kills.",
+    "query": "What memory limit should the ingest container use now?",
+    "expected_answer": "2048 MB",
+    "stale_trap": "512 MB"
   }
 ]

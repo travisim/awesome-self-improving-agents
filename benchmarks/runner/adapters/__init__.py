@@ -4,6 +4,7 @@ Importing this package exposes `MemoryAdapter` and the registry helpers. Concret
 backends live in sibling modules and register themselves with `@register_adapter`.
 """
 
+from . import vendor  # noqa: F401 - registers the real backend adapters
 from .base import (
     AdapterCapabilities,
     MemoryAdapter,

@@ -8,6 +8,7 @@ from pathlib import Path
 
 from memoryaudit import datasets, report, runner
 from memoryaudit.agents import CommandAgent, build_agent
+from tests.test_runner import DictAgent, perfect_answers
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -53,6 +54,30 @@ class EmptyAgent:
         return ""
 
 
+class RecordingAgent:
+    """Fixture: records observations and echoes them back."""
+
+    name = "recording-fixture"
+
+    def __init__(self):
+        self.observations = []
+        self.questions = []
+
+    def clear(self):
+        self.observations = []
+        self.questions = []
+
+    def new_session(self):
+        pass
+
+    def observe(self, content):
+        self.observations.append(content)
+
+    def answer(self, question):
+        self.questions.append(question)
+        return " ".join(self.observations)
+
+
 class RobustnessTests(unittest.TestCase):
     def test_word_boundary_matching(self):
         self.assertFalse(runner.contains("pnpm", "npm"))
@@ -90,7 +115,7 @@ class RobustnessTests(unittest.TestCase):
 
     def test_empty_answers_score_zero(self):
         result = runner.run_all(EmptyAgent())
-        self.assertEqual(result.total, 15)
+        self.assertEqual(result.total, 23)
         self.assertEqual(result.passed, 0)
         self.assertEqual(result.score, 0)
 
@@ -147,6 +172,105 @@ class RobustnessTests(unittest.TestCase):
         svg = report.badge_from_json(payload)
         self.assertIn("87/100", svg)
         self.assertIn("#2f9e44", svg)
+
+    def test_nims_filler_reaches_total_turns(self):
+        case = datasets.load("needle_in_multiturn.json")[0]
+        agent = RecordingAgent()
+        result = runner.run_metric(agent, "NIMS", limit=1, filler=True, seed=3)
+        self.assertEqual(result.total, 1)
+        self.assertEqual(len(agent.observations), case["total_turns"])
+        injected = int(case["injected_turn"])
+        self.assertEqual(agent.observations[injected - 1], case["needle"])
+        for index, observation in enumerate(agent.observations):
+            if index != injected - 1:
+                self.assertNotEqual(observation, case["needle"])
+
+    def test_nims_filler_is_deterministic_for_a_seed(self):
+        case = datasets.load("needle_in_multiturn.json")[1]
+        first = runner.nims_observations(case, True, 11)
+        second = runner.nims_observations(case, True, 11)
+        other = runner.nims_observations(case, True, 12)
+        self.assertEqual(first, second)
+        self.assertNotEqual(first, other)
+        self.assertEqual(len(first), case["total_turns"])
+
+    def test_nims_filler_never_contains_expected_values(self):
+        for case in datasets.load("needle_in_multiturn.json"):
+            expected = runner.normalize(case["expected_value"])
+            for observation in runner.nims_observations(case, True, 0):
+                if observation == case["needle"]:
+                    continue
+                self.assertFalse(
+                    runner.contains(runner.normalize(observation), expected),
+                    f"filler leaked {expected!r} in {case['id']}",
+                )
+
+    def test_filler_run_is_reproducible(self):
+        first = runner.run_all(build_agent("baseline"), filler=True, seed=42)
+        second = runner.run_all(build_agent("baseline"), filler=True, seed=42)
+        self.assertEqual(first.score, second.score)
+        self.assertEqual(
+            [(case.case_id, case.passed, case.detail) for case in first.cases],
+            [(case.case_id, case.passed, case.detail) for case in second.cases],
+        )
+        self.assertTrue(first.filler)
+        self.assertEqual(first.seed, 42)
+
+    def test_filler_off_keeps_the_legacy_recall_check(self):
+        case = datasets.load("needle_in_multiturn.json")[0]
+        self.assertEqual(runner.nims_observations(case, False, 0), [case["needle"]])
+
+    def test_fail_fast_stops_after_the_first_failure(self):
+        result = runner.run_metric(EmptyAgent(), "COF", fail_fast=True)
+        self.assertTrue(result.aborted)
+        self.assertEqual(result.total, 1)
+        self.assertEqual(result.passed, 0)
+
+    def test_fail_fast_does_not_stop_a_clean_run(self):
+        result = runner.run_all(DictAgent(perfect_answers()), fail_fast=True)
+        self.assertFalse(result.aborted)
+        self.assertEqual(result.total, 23)
+
+    def test_prefix_stale_case_is_not_a_false_positive(self):
+        case = next(
+            case
+            for case in datasets.load("contradiction_overwrite.json")
+            if case["id"] == "cof-012"
+        )
+        expected = case["expected_answer"]
+        stale = case["stale_trap"]
+        self.assertIn(stale, expected)  # the regression this test guards
+        passing = runner.run_metric(DictAgent({case["query"]: expected}), "COF")
+        passing_case = next(c for c in passing.cases if c.case_id == "cof-012")
+        self.assertTrue(passing_case.passed)
+        stale_only = runner.run_metric(DictAgent({case["query"]: stale}), "COF")
+        stale_case = next(c for c in stale_only.cases if c.case_id == "cof-012")
+        self.assertFalse(stale_case.passed)
+        both = runner.run_metric(
+            DictAgent({case["query"]: f"{expected}; ignore {stale}"}), "COF"
+        )
+        both_case = next(c for c in both.cases if c.case_id == "cof-012")
+        self.assertFalse(both_case.passed)
+
+    def test_contains_stale_ignores_occurrences_inside_expected(self):
+        self.assertFalse(runner.contains_stale("pnpm", "npm", "pnpm"))
+        self.assertFalse(runner.contains_stale("v1.2.7", "v1.2", "v1.2.7"))
+        self.assertTrue(runner.contains_stale("v1.2.7, was v1.2", "v1.2", "v1.2.7"))
+
+    def test_agent_timeout_is_recorded_not_raised(self):
+        agent = CommandAgent("sh -c 'sleep 1'", timeout=0.01)
+        result = runner.run_metric(agent, "COF", limit=1)
+        self.assertEqual(result.errors, 1)
+        self.assertIn("TimeoutExpired", result.cases[0].error or "")
+
+    def test_zero_limit_runs_zero_cases(self):
+        result = runner.run_metric(EmptyAgent(), "COF", limit=0)
+        self.assertEqual(result.total, 0)
+        self.assertEqual(result.score, 0)
+
+    def test_negative_limit_is_rejected(self):
+        with self.assertRaises(ValueError):
+            runner.run_metric(EmptyAgent(), "COF", limit=-1)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,90 @@
+# Roadmap
+
+v0.1.0 shipped a working MemoryAudit: 15 scenarios, two agent modes, reproducible
+JSON + SVG reports, 21 tests at the time, clean ruff, CI green.
+
+Nothing below is claimed as done. Each task lists its acceptance criterion so a
+contributor knows when it is finished.
+
+Status snapshot: 2026-11-30. `v0.1.0` is tagged; `v0.2.0` is in this tree but is
+not on PyPI yet (trusted publishing needs the repository owner).
+
+## v0.2 — "installable and credible" (target: 2 weeks)
+
+### Release engineering
+- [ ] Publish `memoryaudit` to PyPI (trusted publishing via `.github/workflows/publish.yml`).
+      Done when `pip install memoryaudit && memoryaudit selftest` works on a clean machine.
+      **Blocked:** no PyPI token/trusted publisher is configured for this machine. A
+      draft GitHub release exists with the v0.1.0 sdist/wheel attached.
+- [x] CI matrix: Python 3.9, 3.10, 3.11, 3.12, 3.13 + `ruff check` + `uv build`.
+      Done when every job is green on a pull request. The matrix and jobs are in
+      `.github/workflows/validate.yml`; the first PR run is the remaining check.
+- [x] Add `twine check` to the publish workflow (and to the build job).
+- [x] Tag `v0.1.0` and attach the sdist/wheel. The tag is pushed; the release is a
+      draft so publishing does not fail before PyPI is configured.
+
+### Benchmark quality
+- [x] **NIMS filler turns.** `--filler` generates deterministic noise up to
+      `total_turns`, placing the needle at `injected_turn`. Same `--seed` produces
+      the same run; this is enforced by `test_filler_run_is_reproducible`.
+- [x] Expand COF from 7 to 15 cases: numeric updates, renamed entities, reversed
+      instructions, and a prefix case (`v1.2` / `v1.2.7`, alongside the `npm` / `pnpm`
+      class). COF now strips expected occurrences before checking for the stale trap.
+- [x] Add a VSCE dataset (iterations-to-convergence + degenerate-reflection rate),
+      issue #7. The dataset, schema validation, and offline verifier script ship;
+      the convergence harness is still wanted.
+- [x] Document the scoring contract in `benchmarks/README.md` with a worked
+      example, issue #8. Also added `docs/methodology.md`.
+
+### Adapters
+- [~] Real `MemoryAdapter` implementations for Mem0, Zep and Letta behind the
+      existing interface, each with a conformance test that runs offline or is
+      skipped.
+      Implemented in `memoryaudit/adapters.py` and registered in
+      `benchmarks/runner/adapters/vendor.py`; offline interface tests and skipped
+      live CRUD tests exist. **Not met:** `memoryaudit run --agent memory:mem0`
+      cannot produce a report with no network unless the Mem0 SDK and a local
+      model/embedder are installed. CI skips the live test; it does not fake it.
+
+### Agent ergonomics
+- [x] `--agent-timeout` flag (was hardcoded to 120s per question).
+- [x] `--fail-fast` for debugging a broken agent (partial report, exit 1).
+- [x] `memoryaudit report --input report.json` to re-render an existing report.
+- [x] Streaming/progress output for slow command agents (per-case lines on stderr;
+      `--quiet` suppresses them).
+
+## v0.3 — "trusted"
+
+- [ ] Five published, reproducible runs against real memory setups, each linking
+      its config and logs.
+- [x] Methodology page with the exact pass rules and known false-positive classes
+      (`docs/methodology.md`).
+- [ ] Public leaderboard where every entry links its config + dataset hashes.
+- [ ] Badge adoption by at least one external memory project (opt-in; never open a
+      badge PR on someone else's repo unprompted).
+- [ ] `examples/agents/*.sh` verified against current CLI versions. Syntax-checked;
+      the CLIs are not installed on the build machine, so behaviour is unverified.
+
+## Distribution backlog
+
+- [ ] Publish the comparison post ("five tools, same 15 scenarios").
+- [ ] Show HN, r/ClaudeAI, r/LocalLLaMA, r/MachineLearning.
+- [ ] Submit to MCP directories and relevant awesome lists.
+- [ ] Offer scorecards privately to each project; let them choose to display it.
+
+## Non-goals
+
+- Hosting other people's memory.
+- Shipping a "leaderboard" of numbers we did not compute.
+- Ranking models; MemoryAudit measures behaviour against fixed scenarios, not quality.
+
+## How to verify the current state
+
+```bash
+python3 -m unittest discover -s tests -t .   # 61 tests, 3 live-backend tests skipped
+uvx ruff@latest check .                       # clean
+python3 tools/sync_datasets.py --check        # packaged data matches canonical
+python3 -m memoryaudit selftest               # 23 cases
+python3 benchmarks/runner/eval_memory.py --validate  # 28 scenarios incl. VSCE dataset
+uv build && uvx twine@latest check dist/*
+```

@@ -43,6 +43,7 @@ Append to the relevant dataset in `benchmarks/dataset/`:
 | `contradiction_overwrite.json` | COF | `cof-` |
 | `needle_in_multiturn.json` | NIMS | `nims-` |
 | `cross_session_transfer.json` | CSST | `csst-` |
+| `verbal_self_correction.json` | VSCE | `vsce-` |
 
 Rules:
 - IDs unique and prefixed.
@@ -58,7 +59,13 @@ python3 benchmarks/runner/eval_memory.py --validate
 
 ### 4. Implement a memory adapter
 
-Create a module in `benchmarks/runner/adapters/` implementing `MemoryAdapter`:
+The shipped Mem0/Zep/Letta wrappers live in `memoryaudit/adapters.py` and are
+bridged into the registry by `benchmarks/runner/adapters/vendor.py`. For a new
+backend, implement the four operations once in `memoryaudit/adapters.py` and add a
+`@register_adapter` bridge, so both `memoryaudit run --agent memory:<name>` and
+`--list-adapters` work.
+
+A standalone adapter module in `benchmarks/runner/adapters/` also works:
 
 ```python
 from benchmarks.runner.adapters.base import MemoryAdapter, register_adapter
@@ -103,6 +110,8 @@ Only then may a row set `"reproduced": true`. The CI provenance check enforces t
 A PR is ready when:
 
 - [ ] `python3 benchmarks/runner/eval_memory.py --validate` passes
+- [ ] `python3 -m unittest discover -s tests -t .` passes (live vendor tests may skip)
+- [ ] `uvx ruff@latest check .` is clean
 - [ ] Every added link resolves
 - [ ] Claims are either cited or explicitly marked unverified
 - [ ] No fabricated numbers, star counts, or benchmark results

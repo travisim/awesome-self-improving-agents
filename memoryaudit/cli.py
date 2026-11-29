@@ -12,12 +12,42 @@ from . import __version__, datasets, report, runner
 from .agents import build_agent
 
 
+def _status(case: runner.CaseResult) -> str:
+    if case.error:
+        return "ERROR"
+    return "PASS" if case.passed else "FAIL"
+
+
+def _progress(case: runner.CaseResult, index: int, total: int) -> None:
+    print(
+        f"[{index}/{total}] {case.metric} {case.case_id} {_status(case)}",
+        file=sys.stderr,
+        flush=True,
+    )
+
+
 def _cmd_run(args: argparse.Namespace) -> int:
-    agent = build_agent(args.agent)
-    if args.metric == "all":
-        result = runner.run_all(agent, limit=args.limit)
-    else:
-        result = runner.run_metric(agent, args.metric, limit=args.limit)
+    try:
+        agent = build_agent(args.agent, timeout=args.agent_timeout)
+    except (RuntimeError, ValueError) as exc:
+        print(f"memoryaudit: {exc}", file=sys.stderr)
+        return 2
+
+    options = {
+        "limit": args.limit,
+        "filler": args.filler,
+        "seed": args.seed,
+        "fail_fast": args.fail_fast,
+        "progress": None if args.quiet else _progress,
+    }
+    try:
+        if args.metric == "all":
+            result = runner.run_all(agent, **options)
+        else:
+            result = runner.run_metric(agent, args.metric, **options)
+    except ValueError as exc:
+        print(f"memoryaudit: {exc}", file=sys.stderr)
+        return 2
 
     if not args.quiet:
         print(report.render_terminal(result))
@@ -33,6 +63,24 @@ def _cmd_run(args: argparse.Namespace) -> int:
         if not args.quiet:
             print(f"wrote {args.badge_out}")
 
+    return 1 if result.aborted else 0
+
+
+def _cmd_report(args: argparse.Namespace) -> int:
+    try:
+        payload = json.loads(Path(args.input).read_text())
+        result = report.from_dict(payload)
+    except (OSError, json.JSONDecodeError) as exc:
+        print(f"memoryaudit: cannot read {args.input}: {exc}", file=sys.stderr)
+        return 2
+    except (KeyError, TypeError, ValueError) as exc:
+        print(f"memoryaudit: {args.input} is not a MemoryAudit report: {exc}", file=sys.stderr)
+        return 2
+
+    print(report.render_terminal(result))
+    if args.badge_out:
+        Path(args.badge_out).write_text(report.badge_from_json(payload))
+        print(f"wrote {args.badge_out}")
     return 0
 
 
@@ -69,6 +117,43 @@ def _cmd_selftest(_args: argparse.Namespace) -> int:
     return 0
 
 
+def _add_run_options(run: argparse.ArgumentParser) -> None:
+    run.add_argument(
+        "--agent",
+        default="baseline",
+        help="'baseline' for the keyword-retrieval reference, 'memory:<mem0|zep|letta>' "
+        "for a real memory backend, or 'command:<shell command>' for any program that "
+        "reads a prompt on stdin and writes an answer on stdout",
+    )
+    run.add_argument("--metric", choices=["all", "COF", "NIMS", "CSST"], default="all")
+    run.add_argument("--limit", type=int, default=None, help="cap cases per metric")
+    run.add_argument(
+        "--agent-timeout",
+        type=float,
+        default=120.0,
+        help="seconds per question for command agents (default: 120)",
+    )
+    run.add_argument(
+        "--filler",
+        action="store_true",
+        help="fill NIMS sessions with deterministic noise up to total_turns",
+    )
+    run.add_argument(
+        "--seed",
+        type=int,
+        default=0,
+        help="seed for --filler (same seed and dataset = same run)",
+    )
+    run.add_argument(
+        "--fail-fast",
+        action="store_true",
+        help="stop at the first failed case (exit code 1 when aborted)",
+    )
+    run.add_argument("--json", dest="json_out", default=None, help="write a JSON report here")
+    run.add_argument("--badge", dest="badge_out", default=None, help="write an SVG badge here")
+    run.add_argument("--quiet", action="store_true")
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="memoryaudit",
@@ -78,18 +163,13 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command")
 
     run = sub.add_parser("run", help="run the audit against an agent")
-    run.add_argument(
-        "--agent",
-        default="baseline",
-        help="'baseline' for the keyword-retrieval reference, or 'command:<shell command>' "
-        "for any program that reads a prompt on stdin and writes an answer on stdout",
-    )
-    run.add_argument("--metric", choices=["all", "COF", "NIMS", "CSST"], default="all")
-    run.add_argument("--limit", type=int, default=None, help="cap cases per metric")
-    run.add_argument("--json", dest="json_out", default=None, help="write a JSON report here")
-    run.add_argument("--badge", dest="badge_out", default=None, help="write an SVG badge here")
-    run.add_argument("--quiet", action="store_true")
+    _add_run_options(run)
     run.set_defaults(func=_cmd_run)
+
+    report_cmd = sub.add_parser("report", help="re-render an existing JSON report")
+    report_cmd.add_argument("--input", required=True, help="JSON report written by `run --json`")
+    report_cmd.add_argument("--badge", dest="badge_out", default=None, help="write an SVG badge here")
+    report_cmd.set_defaults(func=_cmd_report)
 
     list_cmd = sub.add_parser("list", help="list datasets, case counts and hashes")
     list_cmd.set_defaults(func=_cmd_list)

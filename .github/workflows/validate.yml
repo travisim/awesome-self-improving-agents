@@ -1,4 +1,4 @@
-name: Validate Datasets
+name: Validate
 
 on:
   pull_request:
@@ -7,8 +7,12 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
-  validate:
+  datasets:
+    name: datasets and provenance
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -20,7 +24,7 @@ jobs:
       - name: Validate benchmark datasets
         run: python3 benchmarks/runner/eval_memory.py --validate
 
-      - name: Check adapter interface imports
+      - name: List adapter registry
         run: python3 benchmarks/runner/eval_memory.py --list-adapters
 
       - name: Validate leaderboard provenance
@@ -64,8 +68,65 @@ jobs:
       - name: Check packaged datasets are in sync
         run: python3 tools/sync_datasets.py --check
 
+  test:
+    name: test (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.9', '3.10', '3.11', '3.12', '3.13']
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
       - name: Run MemoryAudit tests
         run: python3 -m unittest discover -s tests -t .
 
       - name: MemoryAudit selftest
         run: python3 -m memoryaudit selftest
+
+  lint:
+    name: ruff
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - uses: astral-sh/setup-uv@v5
+
+      - name: Ruff check
+        run: uvx ruff@latest check .
+
+  build:
+    name: build and install
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - uses: astral-sh/setup-uv@v5
+
+      - name: Build sdist and wheel
+        run: uv build
+
+      - name: Check distributions with twine
+        run: |
+          python -m pip install --upgrade twine
+          python -m twine check dist/*
+
+      - name: Install the wheel from outside the repository
+        run: |
+          python -m venv /tmp/memoryaudit-venv
+          /tmp/memoryaudit-venv/bin/pip install dist/*.whl
+          cd /tmp
+          /tmp/memoryaudit-venv/bin/memoryaudit selftest
+          /tmp/memoryaudit-venv/bin/memoryaudit list

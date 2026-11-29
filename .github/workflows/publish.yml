@@ -31,8 +31,18 @@ jobs:
 
       - name: Build sdist and wheel
         run: |
-          python -m pip install --upgrade build
+          python -m pip install --upgrade build twine
           python -m build
+
+      - name: Check distributions with twine
+        run: python -m twine check dist/*
+
+      - name: Install the wheel in a clean environment
+        run: |
+          python -m venv /tmp/memoryaudit-publish-venv
+          /tmp/memoryaudit-publish-venv/bin/pip install dist/*.whl
+          cd /tmp
+          /tmp/memoryaudit-publish-venv/bin/memoryaudit selftest
 
       - name: Publish to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1

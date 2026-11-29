@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any, Dict
 
 from . import __version__
-from .runner import AuditResult
+from .runner import AuditResult, CaseResult
 
 SCHEMA_VERSION = 1
 
@@ -21,6 +21,9 @@ def to_dict(result: AuditResult) -> Dict[str, Any]:
         "passed": result.passed,
         "total": result.total,
         "metrics": result.metrics(),
+        "filler": result.filler,
+        "seed": result.seed,
+        "aborted": result.aborted,
         "cases": [
             {
                 "metric": case.metric,
@@ -32,6 +35,34 @@ def to_dict(result: AuditResult) -> Dict[str, Any]:
             for case in result.cases
         ],
     }
+
+
+def from_dict(payload: Dict[str, Any]) -> AuditResult:
+    """Rebuild an :class:`AuditResult` from a report JSON payload."""
+    if not isinstance(payload, dict) or not isinstance(payload.get("cases"), list):
+        raise ValueError("missing a 'cases' list")
+    cases = []
+    for index, raw in enumerate(payload["cases"]):
+        if not isinstance(raw, dict) or "metric" not in raw or "id" not in raw:
+            raise ValueError(f"case {index} is missing 'metric' or 'id'")
+        cases.append(
+            CaseResult(
+                metric=str(raw["metric"]),
+                case_id=str(raw["id"]),
+                passed=bool(raw.get("passed")),
+                detail=str(raw.get("detail") or ""),
+                error=raw.get("error"),
+            )
+        )
+    return AuditResult(
+        agent=str(payload.get("agent") or ""),
+        cases=cases,
+        datasets=dict(payload.get("datasets") or {}),
+        generated_at=str(payload.get("generated_at") or ""),
+        filler=bool(payload.get("filler", False)),
+        seed=payload.get("seed"),
+        aborted=bool(payload.get("aborted", False)),
+    )
 
 
 def _status(case: Any) -> str:
@@ -61,7 +92,14 @@ def render_terminal(result: AuditResult) -> str:
         lines.append(
             f"note: {errors} case(s) errored before scoring. Errors count as failures."
         )
-    if result.agent.startswith("baseline:"):
+    if result.filler:
+        lines.append(
+            f"note: NIMS used deterministic filler (seed {result.seed}); "
+            "this is a distraction test, not only recall."
+        )
+    if result.aborted:
+        lines.append("note: ABORTED after the first failure (--fail-fast); score is partial.")
+    if result.agent.startswith(("baseline:", "memory:")):
         lines.append(
             "note: this is a retrieval baseline, not a model score. Run with "
             "--agent 'command:<your agent>' for an agent result."

@@ -76,6 +76,19 @@ SCHEMAS: Dict[str, Dict[str, Any]] = {
             FieldSpec("expected_command", str, "artifact proving the skill was applied"),
         ],
     },
+    "verbal_self_correction.json": {
+        "metric": "VSCE",
+        "prefix": "vsce-",
+        "fields": [
+            FieldSpec("id", str, "unique case id"),
+            FieldSpec("task", str, "task the agent must converge on"),
+            FieldSpec("initial_failure", str, "observed failure that starts the loop"),
+            FieldSpec("verifier", str, "command that exits 0 when the answer is acceptable"),
+            FieldSpec("max_iterations", int, "maximum reflection iterations", non_empty=False),
+            FieldSpec("expected_convergence_iteration", int, "target iteration for a competent agent", non_empty=False),
+            FieldSpec("degenerate_critiques", list, "examples of non-actionable feedback"),
+        ],
+    },
 }
 
 
@@ -121,6 +134,11 @@ def validate_file(filename: str, spec: Dict[str, Any], seen_ids: Dict[str, str])
                 continue
             if field.non_empty and isinstance(value, str) and not value.strip():
                 _fail(errors, f"{location} must not be empty")
+            if field.kind is list:
+                if not value:
+                    _fail(errors, f"{location} must not be empty")
+                elif not all(isinstance(item, str) and item.strip() for item in value):
+                    _fail(errors, f"{location} must contain non-empty strings")
 
         case_id = record.get("id")
         if isinstance(case_id, str) and case_id:
@@ -158,6 +176,18 @@ def validate_file(filename: str, spec: Dict[str, Any], seen_ids: Dict[str, str])
                     _fail(errors, f"[{index}] turn counts must be positive")
                 elif injected > total:
                     _fail(errors, f"[{index}] injected_turn ({injected}) exceeds total_turns ({total})")
+        if filename == "verbal_self_correction.json":
+            maximum = record.get("max_iterations")
+            target = record.get("expected_convergence_iteration")
+            if isinstance(maximum, int) and isinstance(target, int):
+                if maximum <= 0:
+                    _fail(errors, f"[{index}] max_iterations must be positive")
+                elif target <= 0 or target > maximum:
+                    _fail(
+                        errors,
+                        f"[{index}] expected_convergence_iteration ({target}) must be "
+                        f"between 1 and max_iterations ({maximum})",
+                    )
 
     return (len(errors) == 0), len(data), errors
 
@@ -206,6 +236,7 @@ def cmd_list() -> int:
             label = (
                 record.get("topic")
                 or record.get("skill_name")
+                or record.get("task")
                 or f"turns={record.get('total_turns', '?')} injected={record.get('injected_turn', '?')}"
             )
             print(f"  {case_id:14s} {label}")
@@ -232,7 +263,7 @@ def cmd_stats() -> int:
             for turns in sorted(buckets):
                 print(f"      {turns:>4d} turns: {buckets[turns]} case(s)")
     print(f"\n  total records: {total}")
-    print("\n  VSCE: not implemented (planned, see issue tracker)")
+    print("\n  VSCE: dataset + schema validation only; the convergence harness is not shipped yet.")
     return 0
 
 

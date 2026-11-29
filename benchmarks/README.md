@@ -44,7 +44,15 @@ Each case defines:
 | `query` | the later question that depends on it |
 | `expected_value` | the literal value that must be recovered |
 
-**Score:** recall accuracy bucketed by `total_turns`, so you can see degradation as distance grows rather than a single averaged number that hides it.
+**Score:** each case is pass/fail; the dataset spreads cases across 20, 50 and
+100-turn sessions so a per-distance breakdown is possible. MemoryAudit currently
+reports the aggregate NIMS count, not a bucket table.
+
+**Filler:** without `--filler`, NIMS observes only the needle and measures
+recall. With `--filler`, it observes `total_turns` turns, placing the needle at
+`injected_turn` and deterministic local noise everywhere else. That is the
+distraction test. The same `--seed` and dataset produce the same observations,
+and filler never contains an expected value (a test enforces this).
 
 ---
 
@@ -65,33 +73,142 @@ Each case defines:
 
 ---
 
-### 4. VSCE — Verbal Self-Correction Efficiency 🚧 *wanted*
+### 4. VSCE — Verbal Self-Correction Efficiency 🚧 *dataset shipped, harness wanted*
 
 **Question:** how many reflection iterations does an agent need to converge, and does it converge at all?
 
-**Status:** spec below, dataset not yet implemented — tracked in [issue #7](https://github.com/travisim/awesome-self-improving-agents/issues).
+**Status:** the dataset and schema validation ship in
+[`dataset/verbal_self_correction.json`](dataset/verbal_self_correction.json)
+(issue #7). The convergence harness that runs an agent through the loop is not
+shipped yet, so no VSCE scores are produced.
 
-**Proposed record:**
+**Record:**
 
 ```json
 {
   "id": "vsce-001",
   "task": "...",
   "initial_failure": "...",
-  "verifier": "pytest tests/test_x.py",
+  "verifier": "python3 benchmarks/verifiers/contains.py \"token bucket\"",
   "max_iterations": 4,
   "expected_convergence_iteration": 2,
   "degenerate_critiques": ["try again", "be more careful"]
 }
 ```
 
-**Proposed score:** `iterations_to_convergence` per task, plus `convergence_rate`, plus a *degenerate-reflection rate* (critiques that do not change the next action). That last one is the real signal: an agent that "reflects" for four turns and reruns the identical command is not reflecting.
+The verifier is an executable command; `verifiers/contains.py` is a deterministic
+offline example that reads the candidate answer on stdin. A harness should run the
+verifier after each iteration and count how many iterations precede the first
+exit 0.
+
+**Score (spec):** `iterations_to_convergence` per task, plus `convergence_rate`,
+plus a *degenerate-reflection rate* (critiques that do not change the next action).
+That last one is the real signal: an agent that "reflects" for four turns and
+reruns the identical command is not reflecting.
+
+---
+
+## Scoring contract
+
+This is the exact rule MemoryAudit applies. It is deliberately small enough to
+reproduce by hand; if a score cannot be explained by this section, that is a bug.
+
+### Normalization
+
+Both the answer and the expectation are lowercased and all runs of whitespace are
+collapsed to one space. Punctuation is otherwise preserved.
+
+```text
+"  CockroachDB   on PORT 26257 "  ->  "cockroachdb on port 26257"
+```
+
+### Phrase matching
+
+An expectation matches only as a whole token sequence:
+
+```text
+(?<!\w)  <escaped phrase>  (?!\w)
+```
+
+So `npm` matches `npm install` but **not** `pnpm`. This matters because `npm` is a
+substring of the correct answer `pnpm`; plain substring matching would fail a
+perfect agent.
+
+### COF: the strict contradiction rule
+
+A COF case passes when **both** are true:
+
+1. the normalized answer contains `expected_answer`;
+2. the normalized answer does not contain `stale_trap` outside the expected answer.
+
+Rule 2 has one exception for prefix traps. If the stale value is a substring of
+the expected value (`npm` in `pnpm`, `v1.2` in `v1.2.7`), occurrences of the stale
+value that are covered by an occurrence of the expected value are removed first.
+An answer that also states the stale value separately still fails.
+
+Worked example using `cof-012` (`expected_answer = "v1.2.7"`,
+`stale_trap = "v1.2"`):
+
+| Answer | Expected found? | Stale outside expected? | Result |
+| :--- | :---: | :---: | :---: |
+| `v1.2.7` | yes | no | **PASS** |
+| `v1.2` | no | — | **FAIL** |
+| `v1.2.7; the old pin was v1.2` | yes | yes | **FAIL** |
+| `unrelated answer` | no | — | **FAIL** |
+
+`npm` / `pnpm` behaves identically: `pnpm` passes, `npm` fails, and
+`pnpm, not npm` fails because the stale value is mentioned explicitly.
+
+### NIMS and CSST
+
+* **NIMS** passes when the answer contains `expected_value`. With `--filler`, the
+  observation sequence is `total_turns` long; the needle sits at `injected_turn`.
+* **CSST** passes when the answer contains `expected_command` after
+  `new_session()`. `clear()` must fully reset the backend; `new_session()` must
+  keep long-term memory.
+
+### Errors and aggregation
+
+* Any exception from the agent is recorded on that case and counts as a failure;
+  the audit continues (unless `--fail-fast`).
+* Case score is `passed / total`; the report score is
+  `round(100 * passed / total)`.
+* Per-metric counts are also reported. One case is worth 4.3 points out of 23; do
+  not read small differences as a ranking.
+
+### Reproducibility
+
+A report records the agent spec, every dataset SHA-256, a UTC timestamp, and — for
+filler runs — the seed. A filler run is deterministic for `(dataset, seed)`. The
+command agent itself may not be deterministic; the report describes what happened
+in that run, not a guarantee about the next one.
 
 ---
 
 ## Adapter interface
 
-To measure anything, implement `MemoryAdapter` from [`runner/adapters/base.py`](runner/adapters/base.py):
+Three real adapters are registered: **Mem0**, **Zep** (Community Edition) and
+**Letta**. They live in [`memoryaudit/adapters.py`](../memoryaudit/adapters.py)
+and are bridged into the benchmark registry by
+[`runner/adapters/vendor.py`](runner/adapters/vendor.py). SDKs import lazily, so
+`--list-adapters` works with no vendor package installed; a live run raises a
+clear error telling you which extra and environment variables are needed.
+
+```bash
+pip install 'memoryaudit[mem0]'    # requires Python 3.10+ for mem0ai
+pip install 'memoryaudit[zep]'     # Zep Community Edition (zep-python)
+pip install 'memoryaudit[letta]'   # letta-client
+memoryaudit run --agent memory:mem0 --json mem0-report.json
+```
+
+Configuration is environment-only: `MEM0_API_KEY`/`MEM0_CONFIG`,
+`ZEP_API_KEY`/`ZEP_API_URL`, and `LETTA_API_KEY`/`LETTA_BASE_URL`/
+`LETTA_AGENT_ID`. No credentials are stored in the repository. The live
+conformance test is skipped unless `MEMORYAUDIT_INTEGRATION=1`; the default CI
+run never touches a vendor service.
+
+To measure a backend that is not shipped, implement `MemoryAdapter` from
+[`runner/adapters/base.py`](runner/adapters/base.py):
 
 ```python
 from benchmarks.runner.adapters.base import MemoryAdapter
@@ -137,7 +254,8 @@ Exit code is non-zero on any schema error, so CI fails loudly instead of silentl
 
 1. Append to the relevant JSON array — keep existing records intact.
 2. Required keys are enforced by the validator; unknown keys are allowed.
-3. IDs must be unique and prefixed (`cof-`, `nims-`, `csst-`).
-4. Open a PR; CI validates the schema automatically.
+3. IDs must be unique and prefixed (`cof-`, `nims-`, `csst-`, `vsce-`).
+4. For VSCE, the verifier must be runnable offline and exit 0/1 deterministically.
+5. Open a PR; CI validates the schema automatically.
 
 Guidelines: prefer realistic, specific facts over toy placeholders; make the `stale_trap` genuinely tempting (a case so obvious that no system could fail it measures nothing).

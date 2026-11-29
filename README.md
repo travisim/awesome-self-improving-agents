@@ -84,9 +84,10 @@ memoryaudit run --agent "command:your-agent" --json report.json --badge badge.sv
 
 Every report records the agent spec, the dataset SHA-256 hashes and a timestamp, so the same run can be reproduced by someone else. It ships no model results: every number is computed in the run that produced it.
 
-Two agent modes: `baseline` (a keyword-retrieval reference that measures a memory backend) and `command:<cmd>` (shells out per question, so you can audit Claude Code, Cursor, Codex or a local model).
+Three agent modes: `baseline` (a keyword-retrieval reference that measures a memory backend), `memory:<backend>` (the same harness over Mem0, Zep or Letta), and `command:<cmd>` (shells out per question, so you can audit Claude Code, Cursor, Codex or a local model). `--filler` fills NIMS sessions to `total_turns` with deterministic noise so the metric measures distraction, not just recall.
 
-👉 **[docs/memoryaudit.md](docs/memoryaudit.md)** — agent contract, scoring rules, JSON schema, and honest limitations.
+👉 **[docs/memoryaudit.md](docs/memoryaudit.md)** — agent contract, flags, JSON schema, and honest limitations.
+👉 **[docs/methodology.md](docs/methodology.md)** — exact pass rules, aggregation, and known false-positive classes.
 
 ---
 
@@ -212,11 +213,11 @@ Runnable suite in [`benchmarks/`](benchmarks/README.md). **Status is honest**: i
 
 | Metric | What it measures | Status |
 | :--- | :--- | :--- |
-| **COF** — Contradiction & Overwrite Fidelity | Does the agent answer with the *updated* fact, not the stale one, when a preference/endpoint changes mid-history? | ✅ Dataset + schema validation |
-| **NIMS** — Needle in Multi-Turn Session | Can it recall a constraint injected 20/50/100 turns back through noise? | ✅ Dataset + schema validation |
-| **CSST** — Cross-Session Skill Transfer | Does a skill taught in Session 1 actually execute in Session 2? | ✅ Dataset + schema validation |
-| **VSCE** — Verbal Self-Correction Efficiency | Reflection iterations to convergence on a task with an executable verifier. | 🚧 Wanted — see [#7](https://github.com/travisim/awesome-self-improving-agents/issues) |
-| **Adapter parity** | Same agent, swap memory backend, measure delta. | 🚧 Wanted |
+| **COF** — Contradiction & Overwrite Fidelity | Does the agent answer with the *updated* fact, not the stale one, when a preference/endpoint changes mid-history? | ✅ 15 cases + schema validation |
+| **NIMS** — Needle in Multi-Turn Session | Can it recall a constraint injected 20/50/100 turns back through noise? | ✅ 5 cases + deterministic `--filler` |
+| **CSST** — Cross-Session Skill Transfer | Does a skill taught in Session 1 actually execute in Session 2? | ✅ 3 cases + schema validation |
+| **VSCE** — Verbal Self-Correction Efficiency | Reflection iterations to convergence on a task with an executable verifier. | 🚧 Dataset + schema; harness wanted — [#7](https://github.com/travisim/awesome-self-improving-agents/issues) |
+| **Adapter parity** | Same agent, swap memory backend, measure delta. | ✅ Mem0 / Zep / Letta adapters (optional SDKs) |
 
 ```bash
 git clone https://github.com/travisim/awesome-self-improving-agents
@@ -246,11 +247,12 @@ Raw record with provenance fields: [`data/leaderboard.json`](data/leaderboard.js
 
 ## 🗺️ Roadmap & Good First Issues
 
-- [ ] Implement the VSCE dataset and scoring spec — [#7](https://github.com/travisim/awesome-self-improving-agents/issues)
+- [x] VSCE dataset + schema (the convergence harness is still wanted) — [#7](https://github.com/travisim/awesome-self-improving-agents/issues)
 - [ ] Write the Zep / Graphiti deep-dive and adapter — [#5](https://github.com/travisim/awesome-self-improving-agents/issues)
 - [ ] Write the HippoRAG paper summary and adapter stub — [#6](https://github.com/travisim/awesome-self-improving-agents/issues)
-- [ ] Adapter parity harness (swap backends behind one `MemoryAdapter` interface)
+- [x] Adapter parity harness (swap backends behind one `MemoryAdapter` interface)
 - [ ] Replace the community leaderboard with reproducible runs
+- [ ] Publish MemoryAudit to PyPI (workflow exists; the trusted publisher and PyPI environment still need owner setup)
 
 ### New here? Start with one of these
 
@@ -258,7 +260,7 @@ Each is small, self-contained, and has acceptance criteria written into the issu
 
 | Issue | What you'd do | Effort |
 | :--- | :--- | :--- |
-| [#8](https://github.com/travisim/awesome-self-improving-agents/issues/8) | Add a worked COF scoring example to `benchmarks/README.md` | Docs only |
+| ~~[#8](https://github.com/travisim/awesome-self-improving-agents/issues/8)~~ | ~~Add a worked COF scoring example to `benchmarks/README.md`~~ (shipped) | Docs only |
 | [#9](https://github.com/travisim/awesome-self-improving-agents/issues/9) | Add `--json` output to the dataset validator | ~30 lines Python |
 | [#10](https://github.com/travisim/awesome-self-improving-agents/issues/10) | Add two NIMS scenarios at 25 and 75 turns | Data only |
 

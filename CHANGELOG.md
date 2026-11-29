@@ -4,6 +4,40 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-11-30
+
+### Added
+- `--filler` for NIMS: deterministic filler turns rebuild a session up to
+  `total_turns`, so the metric measures distraction as well as recall.
+  `--seed` makes a filler run reproducible.
+- COF expanded from 7 to 15 cases: numeric updates, renamed entities, reversed
+  instructions, and prefix cases. The scorer ignores stale occurrences that are
+  part of the expected answer (`v1.2` inside `v1.2.7`).
+- `memoryaudit report --input report.json` re-renders a stored report; `--badge`
+  writes an SVG from it.
+- `--agent-timeout` (seconds per question), `--fail-fast` (partial report, exit 1)
+  and per-case progress on stderr for slow command agents.
+- Real optional adapters for Mem0, Zep (Community Edition) and Letta behind
+  `memory:<backend>`; SDKs import lazily and configuration comes from the
+  environment. Conformance tests run offline for the interface and skip live CRUD.
+- `memoryaudit[mem0]`, `[zep]`, `[letta]` and `[memory]` extras. The core package
+  still has no runtime dependencies.
+- VSCE dataset with schema validation and an offline `contains.py` verifier
+  (convergence harness still wanted).
+- `docs/methodology.md` and a worked scoring contract in `benchmarks/README.md`.
+- CI matrix for Python 3.9–3.13, ruff, `uv build`, twine checks, and a clean-wheel
+  install test.
+
+### Changed
+- JSON reports include `filler`, `seed` and `aborted` fields. `schema_version`
+  stays 1 because the additions are backward compatible.
+- Terminal reports explain filler runs and aborted (`--fail-fast`) runs.
+
+### Fixed
+- Prefix stale traps (`npm` / `pnpm`, `v1.2` / `v1.2.7`) no longer fail a correct
+  answer, while an answer that also mentions the stale value still fails COF.
+- `--limit 0` now means zero cases instead of silently running everything.
+
 ## [0.1.0] - 2026-11-29
 
 ### Added

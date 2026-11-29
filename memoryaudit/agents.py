@@ -17,7 +17,7 @@ import shlex
 import subprocess
 from typing import List, Optional, Protocol
 
-from .adapters import KeywordMemoryAdapter
+from .adapters import KeywordMemoryAdapter, MemoryAdapter, build_adapter
 
 
 class Agent(Protocol):
@@ -37,9 +37,13 @@ class Agent(Protocol):
 
 
 class MemoryBackedAgent:
-    def __init__(self, adapter: Optional[KeywordMemoryAdapter] = None) -> None:
+    def __init__(
+        self,
+        adapter: Optional[MemoryAdapter] = None,
+        name: Optional[str] = None,
+    ) -> None:
         self.adapter = adapter or KeywordMemoryAdapter()
-        self.name = "baseline:{}".format(getattr(self.adapter, "name", "adapter"))
+        self.name = name or "baseline:{}".format(getattr(self.adapter, "name", "adapter"))
         self._turn = 0
 
     def clear(self) -> None:
@@ -71,10 +75,12 @@ class CommandAgent:
     and must print only the answer on stdout.
     """
 
-    def __init__(self, command: str, timeout: int = 120) -> None:
+    def __init__(self, command: str, timeout: float = 120.0) -> None:
         self.command = shlex.split(command)
         if not self.command:
             raise ValueError("empty agent command")
+        if timeout <= 0:
+            raise ValueError("agent timeout must be positive")
         self.timeout = timeout
         self.name = f"command:{command}"
         self._context: List[str] = []
@@ -105,13 +111,31 @@ class CommandAgent:
         return (completed.stdout or "").strip()
 
 
-def build_agent(spec: str) -> Agent:
-    """Build an agent from a CLI spec: ``baseline`` or ``command:<shell command>``."""
+def build_agent(spec: str, timeout: float = 120.0) -> Agent:
+    """Build an agent from a CLI spec.
+
+    Supported specs:
+    * ``baseline`` / ``keyword`` — the dependency-free retrieval reference.
+    * ``memory:<backend>`` — baseline retrieval backed by Mem0, Zep or Letta.
+    * ``command:<shell command>`` — any program that reads stdin and writes stdout.
+    """
+    if timeout <= 0:
+        raise ValueError("agent timeout must be positive")
     spec = spec.strip()
     if spec in ("baseline", "keyword", ""):
         return MemoryBackedAgent()
+    if spec.startswith("memory:"):
+        backend = spec[len("memory:") :].strip()
+        if not backend:
+            raise ValueError("memory:<backend> needs a backend name (mem0, zep or letta)")
+        adapter = build_adapter(backend)
+        return MemoryBackedAgent(adapter, name=f"memory:{backend.lower()}")
     if spec.startswith("command:"):
-        return CommandAgent(spec[len("command:") :])
+        command = spec[len("command:") :].strip()
+        if not command:
+            raise ValueError("command:<shell command> needs a command")
+        return CommandAgent(command, timeout=timeout)
     raise ValueError(
-        f"unknown agent spec {spec!r} (expected 'baseline' or 'command:<cmd>')"
+        f"unknown agent spec {spec!r} (expected 'baseline', "
+        "'memory:<mem0|zep|letta>' or 'command:<cmd>')"
     )
