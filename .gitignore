@@ -12,3 +12,8 @@ venv/
 # Local-only working notes (not part of the published project)
 HANDOFF.md
 NOTES.local.md
+build/
+dist/
+*.egg-info/
+.ruff_cache/
+.coverage

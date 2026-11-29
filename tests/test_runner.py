@@ -56,7 +56,7 @@ class RunnerTests(unittest.TestCase):
         answers = {}
         for case in cases:
             # Mentions both the update and the stale value: ambiguous, must fail.
-            answers[case["query"]] = "%s and also %s" % (
+            answers[case["query"]] = "{} and also {}".format(
                 case["expected_answer"],
                 case["stale_trap"],
             )

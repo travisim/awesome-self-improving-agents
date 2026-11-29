@@ -26,6 +26,7 @@ def to_dict(result: AuditResult) -> Dict[str, Any]:
                 "metric": case.metric,
                 "id": case.case_id,
                 "passed": case.passed,
+                "error": case.error,
                 "detail": case.detail,
             }
             for case in result.cases
@@ -33,26 +34,33 @@ def to_dict(result: AuditResult) -> Dict[str, Any]:
     }
 
 
+def _status(case: Any) -> str:
+    if case.error:
+        return "ERROR"
+    return "PASS" if case.passed else "FAIL"
+
+
 def render_terminal(result: AuditResult) -> str:
-    lines = []
-    lines.append("MemoryAudit %s" % __version__)
-    lines.append("agent: %s" % result.agent)
-    lines.append("")
-    header = "%-6s %-12s %-6s %s" % ("METRIC", "CASE", "RESULT", "ANSWER (truncated)")
+    lines = [f"MemoryAudit {__version__}", f"agent: {result.agent}", ""]
+    header = f"{'METRIC':<6} {'CASE':<12} {'RESULT':<6} ANSWER (truncated)"
     lines.append(header)
     lines.append("-" * len(header))
-    for case in result.cases:
-        lines.append(
-            "%-6s %-12s %-6s %s"
-            % (case.metric, case.case_id, "PASS" if case.passed else "FAIL", case.detail)
-        )
+    lines.extend(
+        f"{case.metric:<6} {case.case_id:<12} {_status(case):<6} {case.detail}"
+        for case in result.cases
+    )
     lines.append("")
     for metric, bucket in sorted(result.metrics().items()):
-        lines.append(
-            "%-6s %d/%d" % (metric, bucket["passed"], bucket["total"])
-        )
+        lines.append(f"{metric:<6} {bucket['passed']}/{bucket['total']}")
     lines.append("")
-    lines.append("SCORE: %d/100  (%d/%d cases)" % (result.score, result.passed, result.total))
+    lines.append(
+        f"SCORE: {result.score}/100  ({result.passed}/{result.total} cases)"
+    )
+    errors = sum(1 for case in result.cases if case.error)
+    if errors:
+        lines.append(
+            f"note: {errors} case(s) errored before scoring. Errors count as failures."
+        )
     if result.agent.startswith("baseline:"):
         lines.append(
             "note: this is a retrieval baseline, not a model score. Run with "
@@ -76,31 +84,16 @@ def badge_svg(score: int, label: str = "memory audit") -> str:
     right = 44
     width = left + right
     return (
-        '<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="20" role="img" '
-        'aria-label="%s: %d out of 100">'
-        "<title>%s: %d/100</title>"
-        '<rect width="%d" height="20" rx="3" fill="#555"/>'
-        '<rect x="%d" width="%d" height="20" rx="3" fill="%s"/>'
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="20" role="img" '
+        f'aria-label="{label}: {score} out of 100">'
+        f"<title>{label}: {score}/100</title>"
+        f'<rect width="{width}" height="20" rx="3" fill="#555"/>'
+        f'<rect x="{left}" width="{right}" height="20" rx="3" fill="{color}"/>'
         '<g fill="#fff" text-anchor="middle" '
         'font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="11">'
-        '<text x="%d" y="14">%s</text>'
-        '<text x="%d" y="14">%d/100</text>'
+        f'<text x="{left // 2}" y="14">{label}</text>'
+        f'<text x="{left + right // 2}" y="14">{score}/100</text>'
         "</g></svg>"
-        % (
-            width,
-            label,
-            score,
-            label,
-            score,
-            width,
-            left,
-            right,
-            color,
-            left // 2,
-            label,
-            left + right // 2,
-            score,
-        )
     )
 
 

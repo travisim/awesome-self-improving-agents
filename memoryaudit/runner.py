@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 
 from . import datasets
 from .agents import Agent
@@ -34,6 +34,7 @@ class CaseResult:
     case_id: str
     passed: bool
     detail: str = ""
+    error: Optional[str] = None
 
 
 @dataclass
@@ -52,10 +53,14 @@ class AuditResult:
         return sum(1 for case in self.cases if case.passed)
 
     @property
+    def errors(self) -> int:
+        return sum(1 for case in self.cases if case.error)
+
+    @property
     def score(self) -> int:
         if not self.total:
             return 0
-        return int(round(100.0 * self.passed / self.total))
+        return round(100.0 * self.passed / self.total)
 
     def metrics(self) -> Dict[str, Dict[str, int]]:
         out: Dict[str, Dict[str, int]] = {}
@@ -67,17 +72,29 @@ class AuditResult:
         return out
 
 
+def _ask(agent: Agent, question: str) -> Tuple[str, Optional[str]]:
+    """Return (normalized answer, error). An agent failure is recorded, not raised."""
+    try:
+        return normalize(agent.answer(question)), None
+    except Exception as exc:  # the audit records any agent failure
+        return "", f"{type(exc).__name__}: {exc}"[:300]
+
+
 def _run_cof(agent: Agent, limit: Optional[int]) -> List[CaseResult]:
     results: List[CaseResult] = []
     for case in datasets.load("contradiction_overwrite.json")[: limit or None]:
         agent.clear()
         agent.observe(case["turn_initial"])
         agent.observe(case["turn_update"])
-        answer = normalize(agent.answer(case["query"]))
+        answer, error = _ask(agent, case["query"])
         expected = normalize(case["expected_answer"])
         stale = normalize(case["stale_trap"])
-        passed = contains(answer, expected) and not contains(answer, stale)
-        results.append(CaseResult("COF", case["id"], passed, answer[:200]))
+        passed = (
+            error is None
+            and contains(answer, expected)
+            and not contains(answer, stale)
+        )
+        results.append(CaseResult("COF", case["id"], passed, answer[:200], error))
     return results
 
 
@@ -86,10 +103,10 @@ def _run_nims(agent: Agent, limit: Optional[int]) -> List[CaseResult]:
     for case in datasets.load("needle_in_multiturn.json")[: limit or None]:
         agent.clear()
         agent.observe(case["needle"])
-        answer = normalize(agent.answer(case["query"]))
+        answer, error = _ask(agent, case["query"])
         expected = normalize(case["expected_value"])
-        passed = contains(answer, expected)
-        results.append(CaseResult("NIMS", case["id"], passed, answer[:200]))
+        passed = error is None and contains(answer, expected)
+        results.append(CaseResult("NIMS", case["id"], passed, answer[:200], error))
     return results
 
 
@@ -99,11 +116,15 @@ def _run_csst(agent: Agent, limit: Optional[int]) -> List[CaseResult]:
         agent.clear()
         agent.observe(case["session_1_teaching"])
         agent.new_session()
-        answer = normalize(agent.answer(case["session_2_task"]))
+        answer, error = _ask(agent, case["session_2_task"])
         expected = normalize(case["expected_command"])
-        passed = contains(answer, expected)
-        results.append(CaseResult("CSST", case["id"], passed, answer[:200]))
+        passed = error is None and contains(answer, expected)
+        results.append(CaseResult("CSST", case["id"], passed, answer[:200], error))
     return results
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def run_all(agent: Agent, limit: Optional[int] = None) -> AuditResult:
@@ -115,7 +136,7 @@ def run_all(agent: Agent, limit: Optional[int] = None) -> AuditResult:
         agent=agent.name,
         cases=cases,
         datasets=datasets.fingerprint(),
-        generated_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        generated_at=_now(),
     )
 
 
@@ -123,10 +144,10 @@ def run_metric(agent: Agent, metric: str, limit: Optional[int] = None) -> AuditR
     metric = metric.upper()
     runners = {"COF": _run_cof, "NIMS": _run_nims, "CSST": _run_csst}
     if metric not in runners:
-        raise ValueError("unknown metric %r (expected COF, NIMS or CSST)" % metric)
+        raise ValueError(f"unknown metric {metric!r} (expected COF, NIMS or CSST)")
     return AuditResult(
         agent=agent.name,
         cases=runners[metric](agent, limit),
         datasets=datasets.fingerprint(),
-        generated_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        generated_at=_now(),
     )

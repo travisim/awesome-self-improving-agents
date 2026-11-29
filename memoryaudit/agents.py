@@ -39,7 +39,7 @@ class Agent(Protocol):
 class MemoryBackedAgent:
     def __init__(self, adapter: Optional[KeywordMemoryAdapter] = None) -> None:
         self.adapter = adapter or KeywordMemoryAdapter()
-        self.name = "baseline:%s" % getattr(self.adapter, "name", "adapter")
+        self.name = "baseline:{}".format(getattr(self.adapter, "name", "adapter"))
         self._turn = 0
 
     def clear(self) -> None:
@@ -51,7 +51,7 @@ class MemoryBackedAgent:
 
     def observe(self, content: str) -> None:
         self._turn += 1
-        self.adapter.store("turn-%d" % self._turn, content, {"turn": str(self._turn)})
+        self.adapter.store(f"turn-{self._turn}", content, {"turn": str(self._turn)})
 
     def answer(self, question: str) -> str:
         hits = self.adapter.retrieve(question, limit=5)
@@ -76,7 +76,7 @@ class CommandAgent:
         if not self.command:
             raise ValueError("empty agent command")
         self.timeout = timeout
-        self.name = "command:%s" % command
+        self.name = f"command:{command}"
         self._context: List[str] = []
 
     def clear(self) -> None:
@@ -89,7 +89,7 @@ class CommandAgent:
         self._context.append(content)
 
     def answer(self, question: str) -> str:
-        prompt = "\n".join(self._context + ["Q: %s" % question, "A:"])
+        prompt = "\n".join([*self._context, f"Q: {question}", "A:"])
         completed = subprocess.run(
             self.command,
             input=prompt,
@@ -100,7 +100,7 @@ class CommandAgent:
         if completed.returncode != 0:
             stderr = (completed.stderr or "").strip()[:300]
             raise RuntimeError(
-                "agent command failed with exit %d: %s" % (completed.returncode, stderr)
+                f"agent command failed with exit {completed.returncode}: {stderr}"
             )
         return (completed.stdout or "").strip()
 
@@ -113,5 +113,5 @@ def build_agent(spec: str) -> Agent:
     if spec.startswith("command:"):
         return CommandAgent(spec[len("command:") :])
     raise ValueError(
-        "unknown agent spec %r (expected 'baseline' or 'command:<cmd>')" % spec
+        f"unknown agent spec {spec!r} (expected 'baseline' or 'command:<cmd>')"
     )

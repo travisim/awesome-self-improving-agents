@@ -26,12 +26,12 @@ def _cmd_run(args: argparse.Namespace) -> int:
         payload = report.to_dict(result)
         Path(args.json_out).write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")
         if not args.quiet:
-            print("\nwrote %s" % args.json_out)
+            print(f"\nwrote {args.json_out}")
 
     if args.badge_out:
         Path(args.badge_out).write_text(report.badge_svg(result.score))
         if not args.quiet:
-            print("wrote %s" % args.badge_out)
+            print(f"wrote {args.badge_out}")
 
     return 0
 
@@ -39,12 +39,12 @@ def _cmd_run(args: argparse.Namespace) -> int:
 def _cmd_list(_args: argparse.Namespace) -> int:
     counts = datasets.counts()
     fingerprints = datasets.fingerprint()
-    print("%-6s %-34s %6s  %s" % ("METRIC", "FILE", "CASES", "SHA256"))
+    print(f"{'METRIC':<6} {'FILE':<34} {'CASES':>6}  SHA256")
     for name, metric in datasets.METRIC_BY_FILE.items():
         if name in fingerprints:
             print(
-                "%-6s %-34s %6d  %s"
-                % (metric, name, counts.get(metric, 0), fingerprints[name][:16])
+                f"{metric:<6} {name:<34} {counts.get(metric, 0):>6}  "
+                f"{fingerprints[name][:16]}"
             )
     return 0
 
@@ -52,7 +52,7 @@ def _cmd_list(_args: argparse.Namespace) -> int:
 def _cmd_badge(args: argparse.Namespace) -> int:
     payload = json.loads(Path(args.input).read_text())
     Path(args.out).write_text(report.badge_from_json(payload))
-    print("wrote %s" % args.out)
+    print(f"wrote {args.out}")
     return 0
 
 
@@ -63,8 +63,7 @@ def _cmd_selftest(_args: argparse.Namespace) -> int:
         print("selftest FAILED: no cases ran", file=sys.stderr)
         return 1
     print(
-        "selftest OK: %d cases, baseline score %d/100"
-        % (result.total, result.score)
+        f"selftest OK: {result.total} cases, baseline score {result.score}/100"
     )
     print("(baseline is a keyword-retrieval reference, not a model score)")
     return 0
@@ -75,7 +74,7 @@ def build_parser() -> argparse.ArgumentParser:
         prog="memoryaudit",
         description="Audit an AI agent's memory with COF / NIMS / CSST and produce a reproducible scorecard.",
     )
-    parser.add_argument("--version", action="version", version="memoryaudit %s" % __version__)
+    parser.add_argument("--version", action="version", version=f"memoryaudit {__version__}")
     sub = parser.add_subparsers(dest="command")
 
     run = sub.add_parser("run", help="run the audit against an agent")

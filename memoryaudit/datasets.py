@@ -32,7 +32,7 @@ def dataset_dir() -> Path:
     if override:
         path = Path(override).expanduser().resolve()
         if not path.is_dir():
-            raise FileNotFoundError("MEMORYAUDIT_DATASETS is not a directory: %s" % path)
+            raise FileNotFoundError(f"MEMORYAUDIT_DATASETS is not a directory: {path}")
         return path
 
     packaged = Path(__file__).resolve().parent / "data"

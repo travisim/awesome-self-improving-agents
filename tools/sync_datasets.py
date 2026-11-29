@@ -30,17 +30,17 @@ def main(argv):
     for name in FILES:
         src, dst = SOURCE / name, TARGET / name
         if not src.exists():
-            print("missing canonical dataset: %s" % src, file=sys.stderr)
+            print(f"missing canonical dataset: {src}", file=sys.stderr)
             return 1
         if check:
             if not dst.exists() or not filecmp.cmp(src, dst, shallow=False):
                 drift.append(name)
         else:
             shutil.copyfile(src, dst)
-            print("synced %s" % name)
+            print(f"synced {name}")
     if check:
         if drift:
-            print("datasets out of sync: %s" % ", ".join(drift), file=sys.stderr)
+            print("datasets out of sync: {}".format(", ".join(drift)), file=sys.stderr)
             print("run: python3 tools/sync_datasets.py", file=sys.stderr)
             return 1
         print("datasets in sync")

@@ -140,8 +140,16 @@ def validate_file(filename: str, spec: Dict[str, Any], seen_ids: Dict[str, str])
         if filename == "contradiction_overwrite.json":
             expected = record.get("expected_answer")
             stale = record.get("stale_trap")
-            if isinstance(expected, str) and isinstance(stale, str) and expected.strip() == stale.strip():
-                _fail(errors, f"[{index}] expected_answer equals stale_trap — case cannot distinguish update from failure")
+            if (
+                isinstance(expected, str)
+                and isinstance(stale, str)
+                and expected.strip() == stale.strip()
+            ):
+                _fail(
+                    errors,
+                    f"[{index}] expected_answer equals stale_trap — "
+                    "case cannot distinguish update from failure",
+                )
         if filename == "needle_in_multiturn.json":
             injected = record.get("injected_turn")
             total = record.get("total_turns")
@@ -207,7 +215,7 @@ def cmd_list() -> int:
 def cmd_stats() -> int:
     print("Corpus statistics\n")
     total = 0
-    for filename, spec in SCHEMAS.items():
+    for filename in SCHEMAS:
         try:
             records = load_dataset(filename)
         except (OSError, json.JSONDecodeError) as exc:

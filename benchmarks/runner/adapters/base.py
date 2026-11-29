@@ -63,7 +63,7 @@ class MemoryAdapter(ABC):
         """Optional exact-key read. Override if the backend supports it."""
         raise NotImplementedError
 
-    def close(self) -> None:
+    def close(self) -> None:  # noqa: B027 - optional hook, not abstract
         """Release connections. Default is a no-op."""
 
 
