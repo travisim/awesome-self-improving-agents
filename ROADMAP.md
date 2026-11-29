@@ -63,8 +63,11 @@ not on PyPI yet (trusted publishing needs the repository owner).
 - [ ] Public leaderboard where every entry links its config + dataset hashes.
 - [ ] Badge adoption by at least one external memory project (opt-in; never open a
       badge PR on someone else's repo unprompted).
-- [ ] `examples/agents/*.sh` verified against current CLI versions. Syntax-checked;
-      the CLIs are not installed on the build machine, so behaviour is unverified.
+- [~] `examples/agents/*.sh` verified against current CLI versions. `bash -n`
+      passes; the `claude -p` and `codex exec -` stdin contracts were checked
+      against Claude Code 2.1.332 and codex-cli 0.172.0. The `llm` CLI is not
+      installed and no live model call was made, so end-to-end behaviour remains
+      unverified.
 
 ## Distribution backlog
 
