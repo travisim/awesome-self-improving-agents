@@ -6,12 +6,13 @@
 
 [![Awesome](https://awesome.re/badge.svg)](https://awesome.re)
 [![Validate](https://github.com/travisim/awesome-self-improving-agents/actions/workflows/validate.yml/badge.svg)](https://github.com/travisim/awesome-self-improving-agents/actions/workflows/validate.yml)
+[![Latest release](https://img.shields.io/github/v/release/travisim/awesome-self-improving-agents?display_name=tag&style=flat-square)](https://github.com/travisim/awesome-self-improving-agents/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.9–3.13](https://img.shields.io/badge/python-3.9--3.13-blue)](pyproject.toml)
 [![GitHub stars](https://img.shields.io/github/stars/travisim/awesome-self-improving-agents?style=flat-square)](https://github.com/travisim/awesome-self-improving-agents/stargazers)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 
-[Start here](#start-here) · [MemoryAudit](#memoryaudit-audit-your-own-agent) · [Frameworks](#framework-registry) · [Papers](#research-index) · [Benchmarks](#benchmarks) · [Docs](#documentation) · [Roadmap](#roadmap-and-good-first-issues) · [Contributing](#contributing)
+[Start here](#start-here) · [MemoryAudit](#memoryaudit-audit-your-own-agent) · [Frameworks](#framework-registry) · [Papers](#research-index) · [Benchmarks](#benchmarks) · [Docs](#documentation) · [Releases](https://github.com/travisim/awesome-self-improving-agents/releases) · [Roadmap](#roadmap-and-good-first-issues) · [Contributing](#contributing)
 
 </div>
 

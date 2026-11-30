@@ -42,6 +42,8 @@ All notable changes to this project are documented here. The format follows
   release wheel, so the project is usable before PyPI is configured.
 - `PYPI_READY` gate on the publish workflow: GitHub releases ship wheels without
   a failed PyPI job until the trusted publisher exists.
+- Public v0.2.0 GitHub release (`Latest`) with sdist/wheel, plus a latest-release
+  badge and direct install URL in the README.
 
 ### Changed
 - JSON reports include `filler`, `seed` and `aborted` fields. `schema_version`
