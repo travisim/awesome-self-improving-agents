@@ -18,7 +18,7 @@ not on PyPI yet (trusted publishing needs the repository owner).
       (the repository has no `pypi` environment yet). Draft GitHub releases exist
       for v0.1.0 and v0.2.0 with their sdist/wheel attached.
 - [x] CI matrix: Python 3.9, 3.10, 3.11, 3.12, 3.13 + `ruff check` + `uv build`.
-      Every job is green on main (Validate run 46315218416): datasets, all five
+      Every job is green on main (Validate run 46444086264): datasets, all five
       Python versions, ruff, and the build/install job. The 3.9 job uses
       uv-managed CPython because the current Ubuntu image no longer provides it.
 - [x] Add `twine check` to the publish workflow (and to the build job).
