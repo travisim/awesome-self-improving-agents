@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use MemoryAudit or its datasets, cite this repository."
+title: "MemoryAudit: A Local, Vendor-Neutral Audit for AI Agent Memory"
+abstract: >-
+  MemoryAudit runs fixed COF, NIMS, and CSST scenarios against an agent you
+  supply and produces a reproducible scorecard. Reports record the agent spec,
+  dataset SHA-256 hashes, a UTC timestamp, and the filler seed. The project ships
+  no model results and does not rank models.
+authors:
+  - family-names: Sim
+    given-names: Travis
+    alias: travisim
+    website: "https://github.com/travisim"
+repository-code: "https://github.com/travisim/awesome-self-improving-agents"
+url: "https://github.com/travisim/awesome-self-improving-agents"
+license: MIT
+version: 0.1.0
+date-released: 2026-11-29
+keywords:
+  - ai-agents
+  - agent-memory
+  - benchmark
+  - evaluation
+  - reproducibility
+  - self-improving-agents

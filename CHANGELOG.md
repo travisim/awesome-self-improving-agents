@@ -27,11 +27,20 @@ All notable changes to this project are documented here. The format follows
 - `docs/methodology.md` and a worked scoring contract in `benchmarks/README.md`.
 - CI matrix for Python 3.9–3.13, ruff, `uv build`, twine checks, and a clean-wheel
   install test.
+- Exo and Dream-RSI added to the framework registry, research index, and
+  landscape matrix, with verified repos, licenses, and arXiv IDs.
+- Credibility pass on the README: start-here table, verified-state table,
+  integrity contract, adapter table, no-unverified-leaderboard policy,
+  documentation index, citation, security policy, and code of conduct.
+- `CITATION.cff`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, and `docs/README.md`.
 
 ### Changed
 - JSON reports include `filler`, `seed` and `aborted` fields. `schema_version`
   stays 1 because the additions are backward compatible.
 - Terminal reports explain filler runs and aborted (`--fail-fast`) runs.
+- The visible community-reported leaderboard table was removed from the README.
+  The raw historical record remains in `data/leaderboard.json` and is explicitly
+  not a benchmark; a real leaderboard requires reproducible runs.
 
 ### Fixed
 - Prefix stale traps (`npm` / `pnpm`, `v1.2` / `v1.2.7`) no longer fail a correct

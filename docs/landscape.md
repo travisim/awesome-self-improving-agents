@@ -25,6 +25,8 @@ A comparison of the frameworks in this list along the axes from [self-improvemen
 | **OpenHands** | Execution-feedback loop on real machines | Context + tools | Yes — execution | Per-run (state can persist) | General software agents |
 | **Gödel Agent / ADAS** | Search over agent code | Agent source | Yes — task metric | Until re-search | Research on agent design search |
 | **Darwin Gödel Machine** | Evolutionary search over self-modifying agents | Agent code | Yes — benchmarks | Lineage archived | Open-ended self-improvement research |
+| **Exo** | Harness-agnostic runtime; protected layer governs policy edits | Harness policy + tools/context | Paper benchmarks; no built-in regression gate | Durable conversations/workspaces | Hosting agents on Codex/Claude Code/Pi with runtime self-improvement |
+| **Dream-RSI** | Replay-simulator search over exploration policies | Exploration policy (meta-layer) | Task outcomes recorded in the simulator | Policy persists across runs | Long-horizon discovery and optimization |
 
 ---
 
@@ -66,6 +68,8 @@ Weight-level self-training (rung 5) is deliberately last: it is the most expensi
 | DSPy / TextGrad | Optimize artifacts offline; no runtime learning from failures unless you wire it |
 | SWE-agent / OpenHands | Excellent per-run feedback loop; cross-session accumulation is left to you |
 | Gödel Agent / DGM | Research prototypes; compute-heavy; results are benchmark-specific |
+| Exo | Hosts agents and exposes self-editing policy; it does not give you a benchmark or a regression gate |
+| Dream-RSI | Improves the exploration meta-policy; it does not improve the base model or provide a general memory layer |
 
 The gap this repo is built around: **almost nothing ships a turnkey "commit lesson → verify no regression → keep or roll back" loop.** That is the missing middleware, and the benchmarks here are meant to make it measurable.
 
@@ -78,6 +82,8 @@ The gap this repo is built around: **almost nothing ships a turnkey "commit less
 | Per-user personalization | Mem0 or LangMem | COF scenarios from this repo |
 | Facts with history | Zep / Graphiti | Supersession tests (COF) |
 | Long-running autonomy | Letta | Write-policy limits + pruning |
+| Harness-agnostic agent hosting | Exo | Credential/network policy + your verifier |
+| Long-horizon search or optimization | Dream-RSI | Replay simulator + task evaluator |
 | Multi-hop knowledge | HippoRAG or Cognee | Graph extraction quality checks |
 | Repo-level coding tasks | SWE-agent or OpenHands | Skill extraction from successful patches |
 | Prompt optimization | DSPy or TextGrad | Held-out eval + regression suite |

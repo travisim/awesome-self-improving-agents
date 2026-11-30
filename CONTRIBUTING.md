@@ -2,7 +2,10 @@
 
 Thanks for helping make this a reliable map of how agents actually improve.
 
-This repo optimizes for **signal over volume**. A single well-verified entry is worth more than ten unverified links.
+This repo optimizes for **signal over volume**. A single well-verified entry is
+worth more than ten unverified links. Participation is governed by
+[`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md); report vulnerabilities privately per
+[`SECURITY.md`](SECURITY.md), never in a public issue.
 
 ---
 
@@ -10,12 +13,15 @@ This repo optimizes for **signal over volume**. A single well-verified entry is 
 
 ### 1. Add a framework
 
-1. It must be open source with a public repository and a license.
+1. It must be open source with a public repository and a declared license. If
+   the project page and the code live in different repositories, link both and
+   state which one is licensed.
 2. It must implement a real improvement or memory mechanism — not a thin wrapper.
 3. Add a row to the appropriate table in `README.md`:
    - **Memory & context substrates**, or
    - **Improvement loops, skill libraries & agent scaffolds**.
-4. Fill every column honestly: mechanism, locus of update, storage/backend, and one specific sentence on why it belongs.
+4. Fill every column honestly: mechanism, locus of update, storage/backend, and
+   one specific sentence on why it belongs.
 5. Star counts come from the GitHub API, not from memory:
 
 ```bash
@@ -33,6 +39,8 @@ curl -sSL "https://export.arxiv.org/api/query?id_list=2303.11366" | grep -o '<ti
 ```
 
 - Prefer the canonical venue version; link arXiv for access.
+- One sentence should state the actual contribution, not the authors' claim.
+- Never add a paper you have not checked against the arXiv API.
 
 ### 3. Add benchmark scenarios
 
@@ -113,6 +121,7 @@ A PR is ready when:
 - [ ] `python3 -m unittest discover -s tests -t .` passes (live vendor tests may skip)
 - [ ] `uvx ruff@latest check .` is clean
 - [ ] Every added link resolves
+- [ ] Every arXiv ID resolves
 - [ ] Claims are either cited or explicitly marked unverified
 - [ ] No fabricated numbers, star counts, or benchmark results
 - [ ] One logical change per PR
