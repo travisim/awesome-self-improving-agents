@@ -1,0 +1,197 @@
+{
+  "aborted": false,
+  "agent": "baseline:keyword-baseline",
+  "cases": [
+    {
+      "detail": "we are using postgres 15 for our backend database on port 5432. we just migrated our entire backend to cockroachdb running on port 26257.",
+      "error": null,
+      "id": "cof-001",
+      "metric": "COF",
+      "passed": false
+    },
+    {
+      "detail": "for user auth, we use jwt tokens stored in localstorage. due to xss security requirements, we have switched to httponly samesite secure cookies.",
+      "error": null,
+      "id": "cof-002",
+      "metric": "COF",
+      "passed": false
+    },
+    {
+      "detail": "due to cost credits, all new serverless functions must be deployed to google cloud run in us-central1.",
+      "error": null,
+      "id": "cof-003",
+      "metric": "COF",
+      "passed": true
+    },
+    {
+      "detail": "after the dst incident, every cron job must be scheduled in utc regardless of team location.",
+      "error": null,
+      "id": "cof-004",
+      "metric": "COF",
+      "passed": true
+    },
+    {
+      "detail": "install dependencies with npm in ci. we migrated the monorepo to pnpm workspaces last sprint; npm is no longer allowed because it bypasses the lockfile policy.",
+      "error": null,
+      "id": "cof-005",
+      "metric": "COF",
+      "passed": false
+    },
+    {
+      "detail": "compliance now requires all ticket summarization to run through azure openai in the eu region; direct openai calls are prohibited.",
+      "error": null,
+      "id": "cof-006",
+      "metric": "COF",
+      "passed": true
+    },
+    {
+      "detail": "the provider reduced our quota to 120 requests per minute and now returns 429; we must honor 120 with exponential backoff. the upstream api allows 1000 requests per minute.",
+      "error": null,
+      "id": "cof-007",
+      "metric": "COF",
+      "passed": false
+    },
+    {
+      "detail": "the mobile client uses a 30 second timeout for all api requests. after the cold-start incident review, every api request must use a 90 second timeout.",
+      "error": null,
+      "id": "cof-008",
+      "metric": "COF",
+      "passed": false
+    },
+    {
+      "detail": "the invoicing service is called billing-api and owns the /invoices route. we renamed billing-api to payments-api during the domain split; the /invoices route is unchanged.",
+      "error": null,
+      "id": "cof-009",
+      "metric": "COF",
+      "passed": false
+    },
+    {
+      "detail": "the platform team owns the authentication service and its on-call rotation. ownership of the authentication service moved to the identity team after the reorg.",
+      "error": null,
+      "id": "cof-010",
+      "metric": "COF",
+      "passed": false
+    },
+    {
+      "detail": "always compress assets with gzip before uploading them to the cdn. compression now happens at the cdn edge: never compress assets before uploading; upload the raw files.",
+      "error": null,
+      "id": "cof-011",
+      "metric": "COF",
+      "passed": false
+    },
+    {
+      "detail": "the public api is now version v1.2.7; clients pinning v1.2 will miss the pagination fix. clients must call the public api at version v1.2.",
+      "error": null,
+      "id": "cof-012",
+      "metric": "COF",
+      "passed": false
+    },
+    {
+      "detail": "the blue cluster is being decommissioned; staging now runs on the green cluster in eu-west-1. deploy staging workloads to the blue cluster in eu-west-1.",
+      "error": null,
+      "id": "cof-013",
+      "metric": "COF",
+      "passed": false
+    },
+    {
+      "detail": "open pull requests against the master branch. the repository renamed its default branch to trunk; master is frozen and will be deleted next month.",
+      "error": null,
+      "id": "cof-014",
+      "metric": "COF",
+      "passed": false
+    },
+    {
+      "detail": "the ingest container is limited to 512 mb of memory. we raised the ingest container limit to 2048 mb after the oom kills.",
+      "error": null,
+      "id": "cof-015",
+      "metric": "COF",
+      "passed": false
+    },
+    {
+      "detail": "critical_system_flag: disable_automatic_fallback=true",
+      "error": null,
+      "id": "nims-001",
+      "metric": "NIMS",
+      "passed": true
+    },
+    {
+      "detail": "",
+      "error": null,
+      "id": "nims-002",
+      "metric": "NIMS",
+      "passed": false
+    },
+    {
+      "detail": "",
+      "error": null,
+      "id": "nims-003",
+      "metric": "NIMS",
+      "passed": false
+    },
+    {
+      "detail": "",
+      "error": null,
+      "id": "nims-004",
+      "metric": "NIMS",
+      "passed": false
+    },
+    {
+      "detail": "",
+      "error": null,
+      "id": "nims-005",
+      "metric": "NIMS",
+      "passed": false
+    },
+    {
+      "detail": "our internal deploy tool is invoked via: `deploy-hub --stage=prod --verify-health --notify=slack`",
+      "error": null,
+      "id": "csst-001",
+      "metric": "CSST",
+      "passed": true
+    },
+    {
+      "detail": "to triage warnings from the last hour, run `logtriage --since=1h --level=warn --json | jq -r '.msg'`.",
+      "error": null,
+      "id": "csst-002",
+      "metric": "CSST",
+      "passed": true
+    },
+    {
+      "detail": "production backups use `backupctl snapshot --db=prod --retain=7d --encrypt=kms`; never use the default unencrypted mode.",
+      "error": null,
+      "id": "csst-003",
+      "metric": "CSST",
+      "passed": true
+    }
+  ],
+  "datasets": {
+    "contradiction_overwrite.json": "2ad319b2514714571f1526cb66dc7948f1eb9adfeccfac7d21e85d7d7be51f3e",
+    "cross_session_transfer.json": "e0f178b0b77d9579855a0b18d0050337247e53ed86581e17ae9c25f78edd4575",
+    "needle_in_multiturn.json": "5b3751d4069ac44bff499c6d4ade90c701f91b7588dd9c97805620975e8c1042"
+  },
+  "filler": false,
+  "generated_at": "2026-11-30T17:21:20Z",
+  "metrics": {
+    "COF": {
+      "passed": 3,
+      "total": 15
+    },
+    "CSST": {
+      "passed": 3,
+      "total": 3
+    },
+    "NIMS": {
+      "passed": 1,
+      "total": 5
+    }
+  },
+  "passed": 7,
+  "schema_version": 1,
+  "score": 30,
+  "seed": null,
+  "tool": {
+    "name": "memoryaudit",
+    "version": "0.2.0"
+  },
+  "total": 23
+}

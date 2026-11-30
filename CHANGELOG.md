@@ -36,6 +36,12 @@ All notable changes to this project are documented here. The format follows
   installation/quick start, choose-your-path, troubleshooting, community,
   credits, live contributors image, star history, and a nested table of contents.
 - `CITATION.cff`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, and `docs/README.md`.
+- A committed real baseline run at `examples/reports/baseline.json` plus its SVG
+  badge, so the report schema is inspectable without running the tool.
+- Zero-install `uvx --from git+...` trial and direct install from the GitHub
+  release wheel, so the project is usable before PyPI is configured.
+- `PYPI_READY` gate on the publish workflow: GitHub releases ship wheels without
+  a failed PyPI job until the trusted publisher exists.
 
 ### Changed
 - JSON reports include `filler`, `seed` and `aborted` fields. `schema_version`

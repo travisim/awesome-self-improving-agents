@@ -12,6 +12,9 @@ permissions:
 jobs:
   build-and-publish:
     name: Build and publish memoryaudit
+    # Release events are safe before PyPI is configured: the job is skipped
+    # unless the repository variable PYPI_READY=true. Manual dispatch always runs.
+    if: github.event_name == 'workflow_dispatch' || vars.PYPI_READY == 'true'
     runs-on: ubuntu-latest
     environment:
       name: pypi

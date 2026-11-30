@@ -16,10 +16,10 @@
 </div>
 
 > [!IMPORTANT]
-> **Release status (2026-11-30):** `v0.2.0` is in the tree and `v0.1.0` is
-> tagged, but **`memoryaudit` is not on PyPI yet**. Install from source until the
-> trusted publisher is configured. Draft GitHub releases already carry the
-> sdist/wheel. See [ROADMAP.md](ROADMAP.md) for the exact blocker.
+> **Release status (2026-12-01):** `v0.2.0` is available as a **GitHub release**
+> with an sdist and wheel; `v0.1.0` is tagged. **`memoryaudit` is not on PyPI
+> yet**, so install from the release wheel, `uvx`, or source. See
+> [ROADMAP.md](ROADMAP.md) for the exact PyPI blocker.
 >
 > **Project identity:** this repository was formerly `awesome-agent-memory`. The
 > canonical repository is [travisim/awesome-self-improving-agents](https://github.com/travisim/awesome-self-improving-agents).
@@ -179,7 +179,20 @@ you can't re-run.
 
 ### Installation
 
-From source (current path — `memoryaudit` is not on PyPI yet):
+**Zero-install trial** with [uv](https://docs.astral.sh/uv/):
+
+```bash
+uvx --from git+https://github.com/travisim/awesome-self-improving-agents memoryaudit selftest
+```
+
+**Install the release wheel** (no PyPI account or token required):
+
+```bash
+python3 -m pip install \
+  https://github.com/travisim/awesome-self-improving-agents/releases/download/v0.2.0/memoryaudit-0.2.0-py3-none-any.whl
+```
+
+**From source**:
 
 ```bash
 git clone https://github.com/travisim/awesome-self-improving-agents
@@ -187,9 +200,8 @@ cd awesome-self-improving-agents
 python3 -m pip install -e .
 ```
 
-When the trusted publisher is configured, the install becomes
-`pip install memoryaudit`. See [`docs/publishing.md`](docs/publishing.md) for the
-release status and exact blocker.
+`pip install memoryaudit` works once the trusted publisher is configured. See
+[`docs/publishing.md`](docs/publishing.md) for the exact PyPI blocker.
 
 ### Quick Start
 
@@ -205,6 +217,11 @@ memoryaudit report --input report.json --badge badge.svg
 Every report records the agent spec, the dataset SHA-256 hashes, a UTC timestamp,
 and (for filler runs) the seed. It ships no model results: every number is
 computed in the run that produced it.
+
+**See a real run:** [`examples/reports/baseline.json`](examples/reports/baseline.json)
+is a committed baseline run (30/100; retrieval baseline, not a model score),
+with its [`badge`](examples/reports/baseline-badge.svg). The
+[example report README](examples/reports/README.md) explains how to regenerate it.
 
 ### Agent modes
 

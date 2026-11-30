@@ -10,10 +10,25 @@ It ships **no model results**. Every number it prints was computed in the run th
 
 ## Install
 
+**Zero-install trial** with [uv](https://docs.astral.sh/uv/):
+
+```bash
+uvx --from git+https://github.com/travisim/awesome-self-improving-agents memoryaudit selftest
+```
+
+**Install the release wheel** (until PyPI is configured):
+
+```bash
+python3 -m pip install \
+  https://github.com/travisim/awesome-self-improving-agents/releases/download/v0.2.0/memoryaudit-0.2.0-py3-none-any.whl
+```
+
+**From source**:
+
 ```bash
 git clone https://github.com/travisim/awesome-self-improving-agents
 cd awesome-self-improving-agents
-pip install -e .
+python3 -m pip install -e .
 ```
 
 The core package has no runtime dependencies beyond the standard library. Vendor
