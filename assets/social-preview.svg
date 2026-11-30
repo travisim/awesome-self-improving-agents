@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0d1117"/>
+      <stop offset="1" stop-color="#161b22"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#58a6ff"/>
+      <stop offset="1" stop-color="#3fb950"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="640" fill="url(#bg)"/>
+  <circle cx="1130" cy="80" r="240" fill="#1f6feb" opacity="0.10"/>
+  <circle cx="120" cy="620" r="220" fill="#3fb950" opacity="0.08"/>
+  <rect x="72" y="72" width="190" height="42" rx="21" fill="#1f6feb" opacity="0.18"/>
+  <text x="167" y="100" text-anchor="middle" font-family="-apple-system, Helvetica, Arial, sans-serif" font-size="19" font-weight="600" fill="#79c0ff">v0.2.0 · MIT</text>
+  <text x="72" y="205" font-family="-apple-system, Helvetica, Arial, sans-serif" font-size="82" font-weight="800" fill="#f0f6fc">MemoryAudit</text>
+  <text x="74" y="264" font-family="-apple-system, Helvetica, Arial, sans-serif" font-size="32" font-weight="500" fill="#c9d1d9">A local, vendor-neutral memory audit for AI agents.</text>
+  <text x="74" y="306" font-family="-apple-system, Helvetica, Arial, sans-serif" font-size="25" fill="#8b949e">Run the same COF / NIMS / CSST scenarios and get a reproducible report.</text>
+  <rect x="72" y="338" width="1136" height="5" rx="2.5" fill="url(#accent)"/>
+  <g font-family="SFMono-Regular, Menlo, monospace" font-size="17">
+    <rect x="72" y="374" width="1136" height="150" rx="12" fill="#010409" stroke="#30363d"/>
+    <text x="98" y="408" fill="#7ee787">$</text>
+    <text x="120" y="408" fill="#c9d1d9">uvx --from git+https://github.com/travisim/awesome-self-improving-agents \</text>
+    <text x="140" y="436" fill="#c9d1d9">memoryaudit selftest</text>
+    <text x="98" y="482" fill="#8b949e">selftest OK: 23 cases · baseline 30/100 (retrieval reference)</text>
+    <text x="98" y="508" fill="#3fb950">PASS</text>
+    <text x="150" y="508" fill="#c9d1d9">23 scored · 28 validated · 61 tests · Python 3.9–3.13</text>
+  </g>
+  <text x="72" y="596" font-family="-apple-system, Helvetica, Arial, sans-serif" font-size="21" fill="#58a6ff">github.com/travisim/awesome-self-improving-agents</text>
+  <text x="1208" y="596" text-anchor="end" font-family="-apple-system, Helvetica, Arial, sans-serif" font-size="18" fill="#8b949e">No vendor benchmark. No API keys.</text>
+</svg>
