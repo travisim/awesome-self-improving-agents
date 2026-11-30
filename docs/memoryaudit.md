@@ -20,7 +20,7 @@ uvx --from git+https://github.com/travisim/awesome-self-improving-agents memorya
 
 ```bash
 python3 -m pip install \
-  https://github.com/travisim/awesome-self-improving-agents/releases/download/v0.2.0/memoryaudit-0.2.0-py3-none-any.whl
+  https://github.com/travisim/awesome-self-improving-agents/releases/download/v0.2.1/memoryaudit-0.2.1-py3-none-any.whl
 ```
 
 **From source**:
@@ -58,7 +58,14 @@ Q: <the question>
 A:
 ```
 
-and must print **only the answer** on stdout. That is enough to audit Claude Code, Cursor, Codex, a local model, or a bespoke agent — wrap it in a small shell script.
+and must print **only the answer** on stdout. That is enough to audit Claude Code,
+Cursor, Codex, a local model, or a bespoke agent — wrap it in a small shell
+script.
+
+Command agents run in a **clean temporary workspace** by default, so they cannot
+read the benchmark dataset from the repository. Use `--agent-cwd DIR` only when
+the agent genuinely needs repository context; that also gives it a path to the
+dataset, so treat a scored run with `--agent-cwd` as potentially contaminated.
 
 Three agent modes are built in:
 

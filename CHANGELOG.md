@@ -4,6 +4,20 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.1] - 2026-12-01
+
+### Fixed
+- Command agents now run in a clean temporary workspace by default. Previously
+  they inherited the repository working directory, so a CLI agent could read the
+  benchmark dataset and answer from it. This was observed in a real Codex CSST
+  run and is the reason for this integrity release.
+- The CLI closes command agents and their temporary workspaces after a run.
+
+### Added
+- `--agent-cwd DIR` for command agents that genuinely need repository context.
+  This opts back into dataset-leak risk; use it only for a sandboxed agent.
+- Regression tests for the clean workspace and dataset-read attempt.
+
 ## [0.2.0] - 2026-11-30
 
 ### Added

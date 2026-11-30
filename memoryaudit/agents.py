@@ -13,8 +13,12 @@ question, and be cleared. Two implementations ship here:
 
 from __future__ import annotations
 
+import os
 import shlex
+import shutil
 import subprocess
+import tempfile
+from pathlib import Path
 from typing import List, Optional, Protocol
 
 from .adapters import KeywordMemoryAdapter, MemoryAdapter, build_adapter
@@ -75,7 +79,12 @@ class CommandAgent:
     and must print only the answer on stdout.
     """
 
-    def __init__(self, command: str, timeout: float = 120.0) -> None:
+    def __init__(
+        self,
+        command: str,
+        timeout: float = 120.0,
+        cwd: Optional[str] = None,
+    ) -> None:
         self.command = shlex.split(command)
         if not self.command:
             raise ValueError("empty agent command")
@@ -84,6 +93,33 @@ class CommandAgent:
         self.timeout = timeout
         self.name = f"command:{command}"
         self._context: List[str] = []
+        self._sandbox: Optional[str] = None
+
+        # Command agents must not be able to read the benchmark dataset from
+        # the repository working tree. By default, run them in a fresh temporary
+        # directory with an empty git repo (some CLIs require one). Callers who
+        # need repository context can opt in with ``cwd``/``--agent-cwd``.
+        if cwd is None:
+            self._sandbox = tempfile.mkdtemp(prefix="memoryaudit-agent-")
+            self.cwd = self._sandbox
+            subprocess.run(
+                ["git", "init", "-q"],
+                cwd=self.cwd,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+        else:
+            path = Path(cwd).expanduser().resolve()
+            if not path.is_dir():
+                raise ValueError(f"agent cwd is not a directory: {path}")
+            self.cwd = str(path)
+
+        # Resolve a relative executable path before changing cwd, so
+        # ``command:examples/agents/foo.sh`` still works from the sandbox.
+        executable = self.command[0]
+        if "/" in executable and not os.path.isabs(executable):
+            self.command[0] = str((Path.cwd() / executable).resolve())
 
     def clear(self) -> None:
         self._context = []
@@ -102,6 +138,7 @@ class CommandAgent:
             capture_output=True,
             text=True,
             timeout=self.timeout,
+            cwd=self.cwd,
         )
         if completed.returncode != 0:
             stderr = (completed.stderr or "").strip()[:300]
@@ -110,8 +147,17 @@ class CommandAgent:
             )
         return (completed.stdout or "").strip()
 
+    def close(self) -> None:
+        if self._sandbox is not None:
+            shutil.rmtree(self._sandbox, ignore_errors=True)
+            self._sandbox = None
 
-def build_agent(spec: str, timeout: float = 120.0) -> Agent:
+
+def build_agent(
+    spec: str,
+    timeout: float = 120.0,
+    agent_cwd: Optional[str] = None,
+) -> Agent:
     """Build an agent from a CLI spec.
 
     Supported specs:
@@ -134,7 +180,7 @@ def build_agent(spec: str, timeout: float = 120.0) -> Agent:
         command = spec[len("command:") :].strip()
         if not command:
             raise ValueError("command:<shell command> needs a command")
-        return CommandAgent(command, timeout=timeout)
+        return CommandAgent(command, timeout=timeout, cwd=agent_cwd)
     raise ValueError(
         f"unknown agent spec {spec!r} (expected 'baseline', "
         "'memory:<mem0|zep|letta>' or 'command:<cmd>')"

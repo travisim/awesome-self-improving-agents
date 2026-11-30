@@ -8,6 +8,6 @@ It deliberately ships no model results. Every number it prints was computed in
 the run that produced it.
 """
 
-__version__ = "0.2.0"
+__version__ = "0.2.1"
 
 __all__ = ["__version__"]

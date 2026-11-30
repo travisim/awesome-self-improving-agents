@@ -272,6 +272,36 @@ class RobustnessTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             runner.run_metric(EmptyAgent(), "COF", limit=-1)
 
+    def test_command_agent_default_cwd_is_clean(self):
+        agent = CommandAgent("pwd")
+        try:
+            cwd = Path(agent.answer("q").strip()).resolve()
+            self.assertNotEqual(cwd, Path.cwd().resolve())
+            self.assertTrue(cwd.is_dir())
+        finally:
+            agent.close()
+
+    def test_command_agent_cwd_override(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            agent = CommandAgent("pwd", cwd=tmp)
+            try:
+                self.assertEqual(
+                    Path(agent.answer("q").strip()).resolve(), Path(tmp).resolve()
+                )
+            finally:
+                agent.close()
+
+    def test_command_agent_cannot_read_dataset_from_default_cwd(self):
+        agent = CommandAgent(
+            "sh -c 'cat benchmarks/dataset/contradiction_overwrite.json'"
+        )
+        try:
+            result = runner.run_metric(agent, "COF", limit=1)
+        finally:
+            agent.close()
+        self.assertEqual(result.errors, 1)
+        self.assertEqual(result.passed, 0)
+
 
 if __name__ == "__main__":
     unittest.main()

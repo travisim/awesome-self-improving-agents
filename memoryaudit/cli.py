@@ -36,7 +36,11 @@ def _progress(case: runner.CaseResult, index: int, total: int) -> None:
 
 def _cmd_run(args: argparse.Namespace) -> int:
     try:
-        agent = build_agent(args.agent, timeout=args.agent_timeout)
+        agent = build_agent(
+            args.agent,
+            timeout=args.agent_timeout,
+            agent_cwd=args.agent_cwd,
+        )
     except (RuntimeError, ValueError) as exc:
         print(f"memoryaudit: {exc}", file=sys.stderr)
         return 2
@@ -57,6 +61,10 @@ def _cmd_run(args: argparse.Namespace) -> int:
     except ValueError as exc:
         print(f"memoryaudit: {exc}", file=sys.stderr)
         return 2
+    finally:
+        close = getattr(agent, "close", None)
+        if callable(close):
+            close()
 
     if not args.quiet:
         print(report.render_terminal(result))
@@ -141,6 +149,12 @@ def _add_run_options(run: argparse.ArgumentParser) -> None:
         type=float,
         default=120.0,
         help="seconds per question for command agents (default: 120)",
+    )
+    run.add_argument(
+        "--agent-cwd",
+        default=None,
+        help="working directory for command agents (default: a clean temporary "
+        "workspace so the agent cannot read the benchmark dataset)",
     )
     run.add_argument(
         "--filler",

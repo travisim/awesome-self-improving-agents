@@ -15,12 +15,12 @@ not on PyPI yet (trusted publishing needs the repository owner).
 - [ ] Publish `memoryaudit` to PyPI (trusted publishing via `.github/workflows/publish.yml`).
       Done when `pip install memoryaudit && memoryaudit selftest` works on a clean machine.
       **Blocked:** no PyPI token/trusted publisher is configured for this machine
-      (the repository has no `pypi` environment yet). v0.2.0 is a public GitHub
-      release with sdist/wheel; the publish workflow is gated by `PYPI_READY` so
+      (the repository has no `pypi` environment yet). v0.2.1 is the latest public
+      GitHub release with sdist/wheel; the publish workflow is gated by `PYPI_READY` so
       release events skip instead of failing. Set `PYPI_READY=true` after the
       trusted publisher exists.
-- [x] Publish v0.2.0 as a public GitHub release with sdist/wheel, a direct wheel
-      install URL, and a zero-install `uvx` path.
+- [x] Publish v0.2.1 as the latest public GitHub release with sdist/wheel, a
+      direct wheel install URL, and a zero-install `uvx` path.
 - [x] CI matrix: Python 3.9, 3.10, 3.11, 3.12, 3.13 + `ruff check` + `uv build`.
       Every job is green on main (Validate run 46444086264): datasets, all five
       Python versions, ruff, and the build/install job. The 3.9 job uses

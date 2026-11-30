@@ -105,11 +105,15 @@ one-shot wrapper. That is a finding about the wrapper, not a harness bug.
    are not statistically meaningful; no confidence intervals are claimed.
 6. **The baseline is not a model.** `baseline` and `memory:<backend>` measure
    storage/retrieval, not reasoning. The terminal output says so.
-7. **Vendor adapters are thin.** They use the backend's documented store/search
+7. **Command agents with repository access can read the dataset.** The harness
+   runs command agents in a clean temporary workspace by default. `--agent-cwd`
+   opts into repository context and reintroduces dataset-leak risk; a run with
+   that flag is not a clean audit unless the agent is sandboxed.
+8. **Vendor adapters are thin.** They use the backend's documented store/search
    calls. If a backend's search is weak, the adapter inherits that weakness. Live
    conformance tests are skipped when the service is unavailable; a skip is not a
    pass.
-8. **Dataset edits change attribution.** Every report records dataset hashes, so
+9. **Dataset edits change attribution.** Every report records dataset hashes, so
    two reports with different hashes are different tests, even if the score is the
    same.
 

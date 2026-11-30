@@ -170,7 +170,7 @@
     "needle_in_multiturn.json": "5b3751d4069ac44bff499c6d4ade90c701f91b7588dd9c97805620975e8c1042"
   },
   "filler": false,
-  "generated_at": "2026-11-30T17:21:20Z",
+  "generated_at": "2026-11-30T19:29:06Z",
   "metrics": {
     "COF": {
       "passed": 3,
@@ -191,7 +191,7 @@
   "seed": null,
   "tool": {
     "name": "memoryaudit",
-    "version": "0.2.0"
+    "version": "0.2.1"
   },
   "total": 23
 }

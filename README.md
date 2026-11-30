@@ -17,7 +17,7 @@
 </div>
 
 > [!IMPORTANT]
-> **Release status (2026-12-01):** `v0.2.0` is available as a **GitHub release**
+> **Release status (2026-12-01):** `v0.2.1` is available as a **GitHub release**
 > with an sdist and wheel; `v0.1.0` is tagged. **`memoryaudit` is not on PyPI
 > yet**, so install from the release wheel, `uvx`, or source. See
 > [ROADMAP.md](ROADMAP.md) for the exact PyPI blocker.
@@ -190,7 +190,7 @@ uvx --from git+https://github.com/travisim/awesome-self-improving-agents memorya
 
 ```bash
 python3 -m pip install \
-  https://github.com/travisim/awesome-self-improving-agents/releases/download/v0.2.0/memoryaudit-0.2.0-py3-none-any.whl
+  https://github.com/travisim/awesome-self-improving-agents/releases/download/v0.2.1/memoryaudit-0.2.1-py3-none-any.whl
 ```
 
 **From source**:
@@ -287,6 +287,11 @@ Re-run the checks before claiming the repo is healthy. The exact commands are in
   see [No Leaderboard Yet](#no-leaderboard-yet).
 - **A skipped live adapter test is not a pass.** The vendor adapters are real
   wrappers; their live CRUD tests run only when a backend is configured.
+- **Command agents get a clean workspace by default.** They run in a temporary
+  directory, so they cannot read the benchmark dataset from the repository.
+  `--agent-cwd .` opts into repository context and therefore into dataset-leak
+  risk; do not use it for a scored run unless you know the agent cannot read the
+  dataset.
 
 ## Choose Your Path
 
