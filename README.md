@@ -31,26 +31,57 @@
 ## Table of Contents
 
 - [Start Here](#start-here)
+- [Support the Project](#support-the-project)
 - [What This Repo Is (and Isn't)](#what-this-repo-is-and-isnt)
 - [Why This Exists](#why-this-exists)
 - [What Counts as Self-Improvement](#what-counts-as-self-improvement)
 - [The Improvement Loop](#the-improvement-loop)
 - [MemoryAudit: Audit Your Own Agent](#memoryaudit-audit-your-own-agent)
+  - [Installation](#installation)
+  - [Quick Start](#quick-start)
+  - [What is measured](#what-is-measured)
 - [Verified State](#verified-state)
 - [Integrity Contract](#integrity-contract)
+- [Choose Your Path](#choose-your-path)
 - [The Five Pillars](#the-five-pillars)
 - [Framework Registry](#framework-registry)
+  - [Memory & context substrates](#memory--context-substrates)
+  - [Improvement loops, skill libraries & agent scaffolds](#improvement-loops-skill-libraries--agent-scaffolds)
 - [Research Index](#research-index)
+  - [Memory & retrieval](#memory--retrieval)
+  - [Reflection & in-context learning](#reflection--in-context-learning)
+  - [Skill acquisition & tool synthesis](#skill-acquisition--tool-synthesis)
+  - [Optimizing prompts & programs](#optimizing-prompts--programs)
+  - [Self-improving agents & open-ended search](#self-improving-agents--open-ended-search)
+  - [Parameter-level self-training](#parameter-level-self-training)
 - [Benchmarks](#benchmarks)
+  - [Memory adapters](#memory-adapters)
 - [No Leaderboard Yet](#no-leaderboard-yet)
+- [Troubleshooting](#troubleshooting)
 - [Documentation](#documentation)
 - [Roadmap and Good First Issues](#roadmap-and-good-first-issues)
 - [Contributing](#contributing)
+- [Community](#community)
 - [Security and Conduct](#security-and-conduct)
+- [Credits and Sources](#credits-and-sources)
+- [Contributors](#contributors)
+- [Star History](#star-history)
 - [Citation](#citation)
 - [License](#license)
 
 ---
+
+## Support the Project
+
+This is a small, independent project with no sponsors and no paid tier. The
+useful support is simple:
+
+- **Star the repo** if the audit or datasets save you time.
+- **Add a verified entry** — a framework, paper, scenario, or adapter.
+- **Run and publish an audit** with its config and logs.
+- **Report a false positive** or a broken link.
+
+See [Contributing](#contributing) and [No Leaderboard Yet](#no-leaderboard-yet).
 
 ## Start Here
 
@@ -146,11 +177,24 @@ A local, vendor-neutral audit for agent memory. It runs fixed scenarios against
 an agent **you** supply and produces a reproducible scorecard — no leaderboard
 you can't re-run.
 
+### Installation
+
+From source (current path — `memoryaudit` is not on PyPI yet):
+
 ```bash
 git clone https://github.com/travisim/awesome-self-improving-agents
 cd awesome-self-improving-agents
 python3 -m pip install -e .
+```
 
+When the trusted publisher is configured, the install becomes
+`pip install memoryaudit`. See [`docs/publishing.md`](docs/publishing.md) for the
+release status and exact blocker.
+
+### Quick Start
+
+```bash
+memoryaudit list
 memoryaudit selftest
 memoryaudit run --agent "command:examples/agents/claude-code.sh" \
   --json report.json --badge badge.svg
@@ -161,6 +205,8 @@ memoryaudit report --input report.json --badge badge.svg
 Every report records the agent spec, the dataset SHA-256 hashes, a UTC timestamp,
 and (for filler runs) the seed. It ships no model results: every number is
 computed in the run that produced it.
+
+### Agent modes
 
 Three agent modes are built in:
 
@@ -223,6 +269,16 @@ Re-run the checks before claiming the repo is healthy. The exact commands are in
   see [No Leaderboard Yet](#no-leaderboard-yet).
 - **A skipped live adapter test is not a pass.** The vendor adapters are real
   wrappers; their live CRUD tests run only when a backend is configured.
+
+## Choose Your Path
+
+| If you are… | Start with |
+| :--- | :--- |
+| **Auditing an agent** | [MemoryAudit quick start](#memoryaudit-audit-your-own-agent), [`docs/memoryaudit.md`](docs/memoryaudit.md) |
+| **Adding a memory backend** | [Adapter contract](benchmarks/README.md#adapter-interface), `memory:<backend>` |
+| **Adding a framework or paper** | [`CONTRIBUTING.md`](CONTRIBUTING.md), issue templates |
+| **Running the benchmarks** | [`benchmarks/README.md`](benchmarks/README.md), `eval_memory.py` |
+| **Reproducing a score** | [`docs/methodology.md`](docs/methodology.md), the report JSON |
 
 ## The Five Pillars
 
@@ -413,6 +469,22 @@ rows carry no numeric scores. To appear as a real result, submit a run with:
 Until then, every score in this repo is a score someone can reproduce — or it
 does not appear.
 
+## Troubleshooting
+
+- **`pip install memoryaudit` fails.** It is not on PyPI yet; install from source
+  with `pip install -e .` until the trusted publisher is configured.
+- **`memory:<backend>` import fails.** Install the optional extra
+  (`memoryaudit[mem0]`, `[zep]`, or `[letta]`) and configure the environment
+  variables listed in the adapter table.
+- **CSST fails for a one-shot command agent.** Expected: the agent must persist
+  memory itself; `new_session()` only clears the harness’s in-process context.
+- **A correct answer fails on formatting.** Scoring is phrase-exact; see the
+  known false-positive classes in [`docs/methodology.md`](docs/methodology.md).
+- **VSCE produces no scores.** Only the dataset and schema ship; the convergence
+  harness is still wanted.
+- **The contributor graph looks stale.** Hard-refresh; GitHub recalculates after
+  history rewrites.
+
 ## Documentation
 
 | Document | What it covers |
@@ -480,6 +552,17 @@ fastest.
 **Ways to help:** star the repo, add a verified framework or paper, contribute a
 scenario, publish a reproducible audit, or report a false positive.
 
+## Community
+
+- [Discussions](https://github.com/travisim/awesome-self-improving-agents/discussions)
+  for questions, ideas, and examples.
+- [Issues](https://github.com/travisim/awesome-self-improving-agents/issues)
+  for reproducible bugs and actionable improvements.
+- [Pull requests](https://github.com/travisim/awesome-self-improving-agents/pulls)
+  for framework, paper, dataset, adapter, and docs changes.
+- [Security advisories](https://github.com/travisim/awesome-self-improving-agents/security/advisories)
+  for private vulnerability reports.
+
 ## Security and Conduct
 
 - **Security:** do not open a public issue for a vulnerability. Use GitHub's
@@ -487,6 +570,39 @@ scenario, publish a reproducible audit, or report a false positive.
 - **Conduct:** participation is governed by
   [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md). Report unacceptable behavior
   privately to the maintainer.
+
+## Credits and Sources
+
+This map stands on the work of the framework authors, paper authors, and
+open-source maintainers indexed above. Links are the primary sources.
+
+- **Framework and paper links** point to the canonical project or arXiv record.
+- **Star counts** come from the GitHub API and will drift.
+- **Paper metadata** is checked against the arXiv API.
+- **Inclusion is not endorsement**, and this repository is not affiliated with
+  any listed vendor or author.
+
+Maintained by [@travisim](https://github.com/travisim). Built with the Python
+standard library; the core package has no runtime dependencies.
+
+## Contributors
+
+<a href="https://github.com/travisim/awesome-self-improving-agents/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=travisim/awesome-self-improving-agents" alt="Contributors" />
+</a>
+
+The contributor image is generated from the GitHub contributor graph by
+[contrib.rocks](https://contrib.rocks).
+
+## Star History
+
+<a href="https://star-history.com/#travisim/awesome-self-improving-agents&amp;Date">
+  <img src="https://api.star-history.com/svg?repos=travisim/awesome-self-improving-agents&amp;type=Date" alt="Star History Chart" />
+</a>
+
+The chart is live. This is a young project; star counts are a signal, not a
+benchmark.
+
 
 ## Citation
 
@@ -510,13 +626,3 @@ Code and original written content are **MIT**; see [`LICENSE`](LICENSE). Linked
 projects and papers retain their own licenses. Inclusion in this registry is not
 an endorsement, and this repository is not affiliated with any listed vendor or
 author.
-
-## Acknowledgements
-
-This map stands on the work of the framework authors, paper authors, and open-source
-maintainers indexed above. Links are the primary sources; star counts come from
-the GitHub API and will drift. Corrections, removals, and reproducible
-counterexamples are welcome.
-
-Maintained by [@travisim](https://github.com/travisim). Built with the Python
-standard library; the core package has no runtime dependencies.

@@ -32,6 +32,9 @@ All notable changes to this project are documented here. The format follows
 - Credibility pass on the README: start-here table, verified-state table,
   integrity contract, adapter table, no-unverified-leaderboard policy,
   documentation index, citation, security policy, and code of conduct.
+- README layout now follows the reference's credibility structure: support,
+  installation/quick start, choose-your-path, troubleshooting, community,
+  credits, live contributors image, star history, and a nested table of contents.
 - `CITATION.cff`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, and `docs/README.md`.
 
 ### Changed
