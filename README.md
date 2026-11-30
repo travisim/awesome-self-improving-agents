@@ -482,7 +482,13 @@ differed and none of the rows were reproducible.
 
 The raw historical record remains in [`data/leaderboard.json`](data/leaderboard.json)
 and is explicitly **not** a benchmark; CI continues to enforce that unverified
-rows carry no numeric scores. To appear as a real result, submit a run with:
+rows carry no numeric scores.
+
+**First published audits (small N, not a ranking):** [Claude Code and Codex
+results](https://github.com/travisim/awesome-self-improving-agents/discussions/14)
+with configs, per-case details, and a [JSON gist](https://gist.github.com/travisim/0d8004c31e62445747e699e9a39cc4d5).
+
+To appear as a real result, submit a run with:
 
 1. the exact agent/config and version,
 2. dataset SHA-256 hashes,
