@@ -6,7 +6,7 @@ JSON + SVG reports, 21 tests at the time, clean ruff, CI green.
 Nothing below is claimed as done. Each task lists its acceptance criterion so a
 contributor knows when it is finished.
 
-Status snapshot: 2026-11-30. `v0.1.0` is tagged; `v0.2.0` is in this tree but is
+Status snapshot: 2026-12-02. `v0.1.0` is tagged; `v0.2.0` is in this tree but is
 not on PyPI yet (trusted publishing needs the repository owner).
 
 ## v0.2 — "installable and credible" (target: 2 weeks)
@@ -15,11 +15,11 @@ not on PyPI yet (trusted publishing needs the repository owner).
 - [ ] Publish `memoryaudit` to PyPI (trusted publishing via `.github/workflows/publish.yml`).
       Done when `pip install memoryaudit && memoryaudit selftest` works on a clean machine.
       **Blocked:** no PyPI token/trusted publisher is configured for this machine
-      (the repository has no `pypi` environment yet). v0.2.3 is the latest public
+      (the repository has no `pypi` environment yet). v0.3.0 is the latest public
       GitHub release with sdist/wheel; the publish workflow is gated by `PYPI_READY` so
       release events skip instead of failing. Set `PYPI_READY=true` after the
       trusted publisher exists.
-- [x] Publish v0.2.3 as the latest public GitHub release with sdist/wheel, a
+- [x] Publish v0.3.0 as the latest public GitHub release with sdist/wheel, a
       direct wheel install URL, and a zero-install `uvx` path.
 - [x] CI matrix: Python 3.9, 3.10, 3.11, 3.12, 3.13 + `ruff check` + `uv build`.
       Every job is green on main (Validate run 46444086264): datasets, all five
@@ -41,8 +41,10 @@ not on PyPI yet (trusted publishing needs the repository owner).
       instructions, and a prefix case (`v1.2` / `v1.2.7`, alongside the `npm` / `pnpm`
       class). COF now strips expected occurrences before checking for the stale trap.
 - [x] Add a VSCE dataset (iterations-to-convergence + degenerate-reflection rate),
-      issue #7. The dataset, schema validation, and offline verifier script ship;
-      the convergence harness is still wanted.
+      issue #7. Dataset, schema validation, offline verifier, and source-checkout
+      convergence harness (`--metric VSCE`) ship.
+- [x] Add NIMS cases at 25 and 75 turns (7 NIMS cases total).
+- [x] Add `--json` output to the dataset validator (`eval_memory.py --validate --json`).
 - [x] Document the scoring contract in `benchmarks/README.md` with a worked
       example, issue #8. Also added `docs/methodology.md`.
 
@@ -94,10 +96,10 @@ not on PyPI yet (trusted publishing needs the repository owner).
 ## How to verify the current state
 
 ```bash
-python3 -m unittest discover -s tests -t .   # 65 tests, 3 live-backend tests skipped
+python3 -m unittest discover -s tests -t .   # 70 tests, 3 live-backend tests skipped
 uvx ruff@latest check .                       # clean
 python3 tools/sync_datasets.py --check        # packaged data matches canonical
-python3 -m memoryaudit selftest               # 23 cases
-python3 benchmarks/runner/eval_memory.py --validate  # 28 scenarios incl. VSCE dataset
+python3 -m memoryaudit selftest               # 25 cases
+python3 benchmarks/runner/eval_memory.py --validate  # 30 scenarios incl. VSCE dataset
 uv build && uvx twine@latest check dist/*
 ```

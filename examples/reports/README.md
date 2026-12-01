@@ -9,7 +9,7 @@ memoryaudit run --agent baseline --json examples/reports/baseline.json \
   --badge examples/reports/baseline-badge.svg
 ```
 
-It scored **30/100** on 23 cases. That is a retrieval baseline, not a model
+It scored **36/100** on 25 cases. That is a retrieval baseline, not a model
 score: a low baseline means the keyword backend failed to surface the right
 memory, not that a language model failed. The report records the dataset
 SHA-256 hashes and the run timestamp.

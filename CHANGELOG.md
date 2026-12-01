@@ -4,6 +4,24 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-02
+
+### Added
+- VSCE convergence harness: `memoryaudit run --metric VSCE` (source checkout).
+  It feeds verifier output back, records iterations to convergence, and counts
+  consecutive identical answers as degenerate reflection. Not part of `run_all`
+  because VSCE is a separate reflection metric and needs the verifier scripts.
+- NIMS cases at 25 and 75 turns (`nims-006`, `nims-007`): 7 NIMS cases, 25 memory
+  cases, 30 validated scenarios.
+- `eval_memory.py --validate --json` machine-readable output (issue #9).
+- Zep/Graphiti deep-dive (`docs/zep-graphiti.md`) and HippoRAG paper summary +
+  explicit adapter-boundary stub (`docs/hipporag.md`, `benchmarks/runner/adapters/hipporag.py`).
+
+### Changed
+- `memoryaudit list` shows the VSCE dataset when running from source.
+- Reports include `iterations` and `degenerate` fields for VSCE cases.
+- Docs, counts, and release badges updated for the 25-case memory suite.
+
 ## [0.2.3] - 2026-12-01
 
 ### Fixed

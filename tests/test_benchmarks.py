@@ -1,3 +1,4 @@
+import json
 import subprocess
 import sys
 import unittest
@@ -17,7 +18,21 @@ class BenchmarkDatasetTests(unittest.TestCase):
         )
         self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
         self.assertIn("VSCE    5 cases", completed.stdout)
-        self.assertIn("Total scenarios: 28", completed.stdout)
+        self.assertIn("Total scenarios: 30", completed.stdout)
+
+    def test_validator_emits_json(self):
+        completed = subprocess.run(
+            [sys.executable, str(VALIDATOR), "--validate", "--json"],
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        payload = json.loads(completed.stdout)
+        self.assertTrue(payload["ok"])
+        self.assertEqual(payload["total_cases"], 30)
+        metrics = {row["metric"]: row["cases"] for row in payload["datasets"]}
+        self.assertEqual(metrics["VSCE"], 5)
+        self.assertEqual(metrics["NIMS"], 7)
 
     def test_vsce_verifier_is_executable_and_deterministic(self):
         passing = subprocess.run(

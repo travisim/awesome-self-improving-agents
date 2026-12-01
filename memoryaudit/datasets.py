@@ -6,7 +6,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 DATASET_FILES = [
     "contradiction_overwrite.json",
@@ -19,6 +19,10 @@ METRIC_BY_FILE = {
     "needle_in_multiturn.json": "NIMS",
     "cross_session_transfer.json": "CSST",
 }
+
+#: VSCE is a benchmark-suite feature that needs its verifier scripts, so it is
+#: canonical-only (not shipped inside the wheel).
+VSCE_FILE = "verbal_self_correction.json"
 
 
 def dataset_dir() -> Path:
@@ -49,6 +53,47 @@ def dataset_dir() -> Path:
         "Could not find benchmarks/dataset. Run from the repository root or set "
         "MEMORYAUDIT_DATASETS to the directory containing the dataset JSON files."
     )
+
+
+def vsce_path() -> Optional[Path]:
+    """Return the canonical VSCE dataset path, or None when unavailable.
+
+    VSCE verifiers are executable files under ``benchmarks/verifiers``; the
+    installed wheel intentionally ships only the memory datasets. Run VSCE from
+    a source checkout (or point ``MEMORYAUDIT_DATASETS`` at a directory that
+    contains both the JSON and a compatible verifier setup).
+    """
+    candidates = [
+        dataset_dir() / VSCE_FILE,
+        Path(__file__).resolve().parent.parent / "benchmarks" / "dataset" / VSCE_FILE,
+    ]
+    for path in candidates:
+        if path.exists():
+            return path
+    return None
+
+
+def load_vsce() -> List[Dict[str, Any]]:
+    path = vsce_path()
+    if path is None:
+        raise FileNotFoundError(
+            "VSCE dataset not found. VSCE requires a source checkout because its "
+            "verifier scripts live in benchmarks/verifiers; use --metric COF/NIMS/CSST "
+            "with an installed package, or run from the repository root."
+        )
+    with path.open("r", encoding="utf-8") as handle:
+        return json.load(handle)
+
+
+def vsce_sha256() -> Optional[str]:
+    path = vsce_path()
+    if path is None:
+        return None
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(65536), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 def load(name: str) -> List[Dict[str, Any]]:

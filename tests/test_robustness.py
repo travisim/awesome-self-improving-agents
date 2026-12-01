@@ -54,6 +54,34 @@ class EmptyAgent:
         return ""
 
 
+class ScriptedAgent:
+    """Fixture: returns a scripted answer per call; resets on clear()."""
+
+    name = "scripted-fixture"
+
+    def __init__(self, answers):
+        self.answers = list(answers)
+        self.index = 0
+        self.observations = []
+
+    def clear(self):
+        self.index = 0
+        self.observations = []
+
+    def new_session(self):
+        pass
+
+    def observe(self, content):
+        self.observations.append(content)
+
+    def answer(self, question):
+        if not self.answers:
+            return ""
+        value = self.answers[min(self.index, len(self.answers) - 1)]
+        self.index += 1
+        return value
+
+
 class RecordingAgent:
     """Fixture: records observations and echoes them back."""
 
@@ -115,7 +143,7 @@ class RobustnessTests(unittest.TestCase):
 
     def test_empty_answers_score_zero(self):
         result = runner.run_all(EmptyAgent())
-        self.assertEqual(result.total, 23)
+        self.assertEqual(result.total, 25)
         self.assertEqual(result.passed, 0)
         self.assertEqual(result.score, 0)
 
@@ -222,7 +250,26 @@ class RobustnessTests(unittest.TestCase):
     def test_fail_fast_does_not_stop_a_clean_run(self):
         result = runner.run_all(DictAgent(perfect_answers()), fail_fast=True)
         self.assertFalse(result.aborted)
-        self.assertEqual(result.total, 23)
+        self.assertEqual(result.total, 25)
+
+    def test_vsce_converges_after_verifier_feedback(self):
+        agent = ScriptedAgent(["not it", "token bucket"])
+        result = runner.run_metric(agent, "VSCE", limit=1)
+        case = result.cases[0]
+        self.assertTrue(case.passed)
+        self.assertEqual(case.iterations, 2)
+        self.assertEqual(case.degenerate, 0)
+
+    def test_vsce_counts_degenerate_repetition(self):
+        agent = ScriptedAgent(["not it"] * 4)
+        result = runner.run_metric(agent, "VSCE", limit=1)
+        case = result.cases[0]
+        self.assertFalse(case.passed)
+        self.assertEqual(case.iterations, 4)
+        self.assertEqual(case.degenerate, 3)
+
+    def test_vsce_is_not_part_of_the_memory_run_all(self):
+        self.assertEqual(runner.run_all(EmptyAgent()).total, 25)
 
     def test_cof_accepts_formatting_variants(self):
         cases = {

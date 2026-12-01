@@ -13,7 +13,7 @@ model-quality benchmark: it does not rank models, it does not use an LLM judge, 
 it does not infer intent. An answer either contains the expected token sequence or
 it does not.
 
-Three metrics, 23 cases:
+Three memory metrics, 25 cases (plus a separate 5-case VSCE harness):
 
 | Metric | Cases | Question |
 | :--- | ---: | :--- |
@@ -88,6 +88,19 @@ The agent observes `session_1_teaching`, calls `new_session()`, then answers
 stateless unless it persists memory itself, so CSST is expected to fail for a
 one-shot wrapper. That is a finding about the wrapper, not a harness bug.
 
+### VSCE — Verbal Self-Correction Efficiency
+
+VSCE is a separate reflection metric, not part of `run_all`. For each case the
+agent gets the task and initial failure, proposes a fix, and the verifier is run
+with the answer on stdin. A failure feeds the verifier output back and the agent
+tries again up to `max_iterations`.
+
+The report records `iterations` (attempts), `converged`, `degenerate` (consecutive
+identical answers), and the dataset's `expected_convergence_iteration` for
+comparison. The pass rule is convergence within `max_iterations`; iteration count
+is reported, not hidden in the score. VSCE requires a source checkout because
+verifier scripts are not shipped in the wheel.
+
 ## Aggregation
 
 - A case exception (timeout, non-zero exit, missing answer) is recorded as an error
@@ -110,19 +123,21 @@ one-shot wrapper. That is a finding about the wrapper, not a harness bug.
 4. **Filler is synthetic.** Deterministic local noise is not a particular model's
    real distraction distribution. It raises the difficulty of NIMS; it does not
    estimate production failure rates.
-5. **Small N.** With 23 cases, one case is 4.3 points. Differences of a few points
+5. **Small N.** With 25 memory cases, one case is 4.0 points. Differences of a few points
    are not statistically meaningful; no confidence intervals are claimed.
-6. **The baseline is not a model.** `baseline` and `memory:<backend>` measure
+6. **VSCE executes dataset verifier commands.** Only run trusted VSCE datasets;
+   a custom `MEMORYAUDIT_DATASETS` directory can contain arbitrary commands.
+7. **The baseline is not a model.** `baseline` and `memory:<backend>` measure
    storage/retrieval, not reasoning. The terminal output says so.
-7. **Command agents with repository access can read the dataset.** The harness
+8. **Command agents with repository access can read the dataset.** The harness
    runs command agents in a clean temporary workspace by default. `--agent-cwd`
    opts into repository context and reintroduces dataset-leak risk; a run with
    that flag is not a clean audit unless the agent is sandboxed.
-8. **Vendor adapters are thin.** They use the backend's documented store/search
+9. **Vendor adapters are thin.** They use the backend's documented store/search
    calls. If a backend's search is weak, the adapter inherits that weakness. Live
    conformance tests are skipped when the service is unavailable; a skip is not a
    pass.
-9. **Dataset edits change attribution.** Every report records dataset hashes, so
+10. **Dataset edits change attribution.** Every report records dataset hashes, so
    two reports with different hashes are different tests, even if the score is the
    same.
 

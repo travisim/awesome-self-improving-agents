@@ -29,7 +29,10 @@ In scope:
 - the `memoryaudit` CLI and package,
 - the bundled adapters and their credential handling,
 - dataset validation and the benchmark harness,
-- reports/badges that could execute or expose unintended content.
+- reports/badges that could execute or expose unintended content,
+- VSCE verifier commands, which are executed from the dataset. Only run trusted
+  VSCE datasets; a custom `MEMORYAUDIT_DATASETS` directory can contain arbitrary
+  commands.
 
 Out of scope:
 

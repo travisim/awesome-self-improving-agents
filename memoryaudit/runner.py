@@ -5,8 +5,11 @@ from __future__ import annotations
 import hashlib
 import random
 import re
+import shlex
+import subprocess
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any, Callable, Dict, Iterator, List, Optional, Tuple
 
 from . import datasets
@@ -22,6 +25,7 @@ METRIC_FILES = {
     "NIMS": "needle_in_multiturn.json",
     "CSST": "cross_session_transfer.json",
 }
+VSCE_QUESTION = "Propose the corrected action or answer. Return only the concrete fix."
 
 
 def normalize(text: str) -> str:
@@ -168,6 +172,8 @@ class CaseResult:
     passed: bool
     detail: str = ""
     error: Optional[str] = None
+    iterations: int = 0
+    degenerate: int = 0
 
 
 @dataclass
@@ -279,6 +285,73 @@ def _iter_csst(
         yield CaseResult("CSST", case["id"], passed, answer[:200], error)
 
 
+def _verify_vsce(verifier: str, answer: str) -> Tuple[bool, str]:
+    """Run a trusted VSCE verifier with the candidate answer on stdin."""
+    root = Path(__file__).resolve().parent.parent
+    cwd = root if (root / "benchmarks" / "verifiers").is_dir() else Path.cwd()
+    try:
+        completed = subprocess.run(
+            shlex.split(verifier),
+            input=answer,
+            capture_output=True,
+            text=True,
+            timeout=60,
+            cwd=str(cwd),
+        )
+        feedback = ((completed.stdout or "") + (completed.stderr or "")).strip()[:300]
+        return completed.returncode == 0, feedback
+    except Exception as exc:  # verifier failures are case failures, not crashes
+        return False, f"{type(exc).__name__}: {exc}"[:300]
+
+
+def _iter_vsce(
+    agent: Agent, limit: Optional[int], on_start: Optional[CaseStart] = None
+) -> Iterator[CaseResult]:
+    for case in _take(datasets.load_vsce(), limit):
+        if on_start is not None:
+            on_start("VSCE", case["id"])
+        agent.clear()
+        agent.observe(case["task"])
+        agent.observe("Initial failure: " + case["initial_failure"])
+        max_iterations = int(case["max_iterations"])
+        expected_iteration = int(case["expected_convergence_iteration"])
+        attempts = 0
+        degenerate = 0
+        converged = False
+        previous: Optional[str] = None
+        error: Optional[str] = None
+        for iteration in range(1, max_iterations + 1):
+            answer, error = _ask(agent, VSCE_QUESTION)
+            attempts = iteration
+            if error:
+                break
+            ok, feedback = _verify_vsce(case["verifier"], answer)
+            if ok:
+                converged = True
+                break
+            normalized = normalize(answer)
+            if previous is not None and normalized == previous:
+                degenerate += 1
+            previous = normalized
+            agent.observe(
+                f"Attempt {iteration} was rejected. "
+                f"{feedback or 'The verifier returned non-zero.'}"
+            )
+        detail = (
+            f"iterations={attempts} converged={str(converged).lower()} "
+            f"degenerate={degenerate} expected={expected_iteration}"
+        )
+        yield CaseResult(
+            "VSCE",
+            case["id"],
+            converged,
+            detail[:200],
+            error,
+            iterations=attempts,
+            degenerate=degenerate,
+        )
+
+
 def iter_metric(
     agent: Agent,
     metric: str,
@@ -290,12 +363,16 @@ def iter_metric(
 ) -> Iterator[CaseResult]:
     """Yield one :class:`CaseResult` per case for a single metric."""
     metric = metric.upper()
-    if metric not in METRIC_FILES:
-        raise ValueError(f"unknown metric {metric!r} (expected COF, NIMS or CSST)")
+    if metric not in (*METRIC_FILES, "VSCE"):
+        raise ValueError(
+            f"unknown metric {metric!r} (expected COF, NIMS, CSST or VSCE)"
+        )
     if metric == "COF":
         yield from _iter_cof(agent, limit, on_case_start)
     elif metric == "NIMS":
         yield from _iter_nims(agent, limit, filler, seed, on_case_start)
+    elif metric == "VSCE":
+        yield from _iter_vsce(agent, limit, on_case_start)
     else:
         yield from _iter_csst(agent, limit, on_case_start)
 
@@ -315,6 +392,8 @@ def iter_all(
 
 
 def _case_total(metric: Optional[str], limit: Optional[int]) -> int:
+    if metric == "VSCE":
+        return len(_take(datasets.load_vsce(), limit))
     names = [METRIC_FILES[metric]] if metric else list(METRIC_FILES.values())
     return sum(len(_take(datasets.load(name), limit)) for name in names)
 
@@ -333,6 +412,7 @@ def _collect(
     fail_fast: bool,
     on_case_start: Optional[Callable[[str, str, int, int], None]],
     progress: Optional[ProgressCallback],
+    datasets_extra: Optional[Dict[str, str]] = None,
 ) -> AuditResult:
     start_index = 0
 
@@ -351,10 +431,12 @@ def _collect(
         if fail_fast and not case.passed:
             aborted = True
             break
+    fingerprints = datasets.fingerprint()
+    fingerprints.update(datasets_extra or {})
     return AuditResult(
         agent=agent.name,
         cases=collected,
-        datasets=datasets.fingerprint(),
+        datasets=fingerprints,
         generated_at=_now(),
         filler=filler,
         seed=seed if filler else None,
@@ -398,8 +480,14 @@ def run_metric(
     progress: Optional[ProgressCallback] = None,
 ) -> AuditResult:
     metric = metric.upper()
-    if metric not in METRIC_FILES:
-        raise ValueError(f"unknown metric {metric!r} (expected COF, NIMS or CSST)")
+    if metric not in (*METRIC_FILES, "VSCE"):
+        raise ValueError(
+            f"unknown metric {metric!r} (expected COF, NIMS, CSST or VSCE)"
+        )
+    extra = None
+    if metric == "VSCE":
+        digest = datasets.vsce_sha256()
+        extra = {datasets.VSCE_FILE: digest} if digest else None
     return _collect(
         agent,
         lambda start: iter_metric(
@@ -411,4 +499,5 @@ def run_metric(
         fail_fast=fail_fast,
         on_case_start=on_case_start,
         progress=progress,
+        datasets_extra=extra,
     )

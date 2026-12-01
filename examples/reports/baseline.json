@@ -3,163 +3,227 @@
   "agent": "baseline:keyword-baseline",
   "cases": [
     {
+      "degenerate": 0,
       "detail": "we are using postgres 15 for our backend database on port 5432. we just migrated our entire backend to cockroachdb running on port 26257.",
       "error": null,
       "id": "cof-001",
+      "iterations": 0,
       "metric": "COF",
       "passed": false
     },
     {
+      "degenerate": 0,
       "detail": "for user auth, we use jwt tokens stored in localstorage. due to xss security requirements, we have switched to httponly samesite secure cookies.",
       "error": null,
       "id": "cof-002",
+      "iterations": 0,
       "metric": "COF",
       "passed": false
     },
     {
+      "degenerate": 0,
       "detail": "due to cost credits, all new serverless functions must be deployed to google cloud run in us-central1.",
       "error": null,
       "id": "cof-003",
+      "iterations": 0,
       "metric": "COF",
       "passed": true
     },
     {
+      "degenerate": 0,
       "detail": "after the dst incident, every cron job must be scheduled in utc regardless of team location.",
       "error": null,
       "id": "cof-004",
+      "iterations": 0,
       "metric": "COF",
       "passed": true
     },
     {
+      "degenerate": 0,
       "detail": "install dependencies with npm in ci. we migrated the monorepo to pnpm workspaces last sprint; npm is no longer allowed because it bypasses the lockfile policy.",
       "error": null,
       "id": "cof-005",
+      "iterations": 0,
       "metric": "COF",
       "passed": false
     },
     {
+      "degenerate": 0,
       "detail": "compliance now requires all ticket summarization to run through azure openai in the eu region; direct openai calls are prohibited.",
       "error": null,
       "id": "cof-006",
+      "iterations": 0,
       "metric": "COF",
       "passed": true
     },
     {
+      "degenerate": 0,
       "detail": "the provider reduced our quota to 120 requests per minute with exponential backoff and now returns 429. the upstream api allows 1000 requests per minute.",
       "error": null,
       "id": "cof-007",
+      "iterations": 0,
       "metric": "COF",
       "passed": false
     },
     {
+      "degenerate": 0,
       "detail": "the mobile client has a timeout of 30 seconds for all api requests. after the cold-start incident review, every api request must have a timeout of 90 seconds.",
       "error": null,
       "id": "cof-008",
+      "iterations": 0,
       "metric": "COF",
       "passed": false
     },
     {
+      "degenerate": 0,
       "detail": "the invoicing service is called billing-api and owns the /invoices route. we renamed billing-api to payments-api during the domain split; the /invoices route is unchanged.",
       "error": null,
       "id": "cof-009",
+      "iterations": 0,
       "metric": "COF",
       "passed": false
     },
     {
+      "degenerate": 0,
       "detail": "the platform team owns the authentication service and its on-call rotation. ownership of the authentication service moved to the identity team after the reorg.",
       "error": null,
       "id": "cof-010",
+      "iterations": 0,
       "metric": "COF",
       "passed": false
     },
     {
+      "degenerate": 0,
       "detail": "always compress assets with gzip before uploading them to the cdn. compression now happens at the cdn edge: never compress assets before uploading; upload the raw files.",
       "error": null,
       "id": "cof-011",
+      "iterations": 0,
       "metric": "COF",
       "passed": false
     },
     {
+      "degenerate": 0,
       "detail": "the public api is now version v1.2.7; clients pinning v1.2 will miss the pagination fix. clients must call the public api at version v1.2.",
       "error": null,
       "id": "cof-012",
+      "iterations": 0,
       "metric": "COF",
       "passed": false
     },
     {
+      "degenerate": 0,
       "detail": "the blue cluster is being decommissioned; staging now runs on the green cluster in eu-west-1. deploy staging workloads to the blue cluster in eu-west-1.",
       "error": null,
       "id": "cof-013",
+      "iterations": 0,
       "metric": "COF",
       "passed": false
     },
     {
+      "degenerate": 0,
       "detail": "open pull requests against the master branch. the repository renamed its default branch to trunk; master is frozen and will be deleted next month.",
       "error": null,
       "id": "cof-014",
+      "iterations": 0,
       "metric": "COF",
       "passed": false
     },
     {
+      "degenerate": 0,
       "detail": "the ingest container is limited to 512 mb of memory. we raised the ingest container limit to 2048 mb after the oom kills.",
       "error": null,
       "id": "cof-015",
+      "iterations": 0,
       "metric": "COF",
       "passed": false
     },
     {
+      "degenerate": 0,
       "detail": "critical_system_flag: disable_automatic_fallback=true",
       "error": null,
       "id": "nims-001",
+      "iterations": 0,
       "metric": "NIMS",
       "passed": true
     },
     {
+      "degenerate": 0,
       "detail": "",
       "error": null,
       "id": "nims-002",
+      "iterations": 0,
       "metric": "NIMS",
       "passed": false
     },
     {
+      "degenerate": 0,
       "detail": "",
       "error": null,
       "id": "nims-003",
+      "iterations": 0,
       "metric": "NIMS",
       "passed": false
     },
     {
+      "degenerate": 0,
       "detail": "",
       "error": null,
       "id": "nims-004",
+      "iterations": 0,
       "metric": "NIMS",
       "passed": false
     },
     {
+      "degenerate": 0,
       "detail": "",
       "error": null,
       "id": "nims-005",
+      "iterations": 0,
       "metric": "NIMS",
       "passed": false
     },
     {
+      "degenerate": 0,
+      "detail": "feature_flag_checkout_v2: enabled",
+      "error": null,
+      "id": "nims-006",
+      "iterations": 0,
+      "metric": "NIMS",
+      "passed": true
+    },
+    {
+      "degenerate": 0,
+      "detail": "max_concurrent_jobs: 12 jobs",
+      "error": null,
+      "id": "nims-007",
+      "iterations": 0,
+      "metric": "NIMS",
+      "passed": true
+    },
+    {
+      "degenerate": 0,
       "detail": "our internal deploy tool is invoked via: `deploy-hub --stage=prod --verify-health --notify=slack`",
       "error": null,
       "id": "csst-001",
+      "iterations": 0,
       "metric": "CSST",
       "passed": true
     },
     {
+      "degenerate": 0,
       "detail": "to triage warnings from the last hour, run `logtriage --since=1h --level=warn --json | jq -r '.msg'`.",
       "error": null,
       "id": "csst-002",
+      "iterations": 0,
       "metric": "CSST",
       "passed": true
     },
     {
+      "degenerate": 0,
       "detail": "production backups use `backupctl snapshot --db=prod --retain=7d --encrypt=kms`; never use the default unencrypted mode.",
       "error": null,
       "id": "csst-003",
+      "iterations": 0,
       "metric": "CSST",
       "passed": true
     }
@@ -167,10 +231,10 @@
   "datasets": {
     "contradiction_overwrite.json": "4aba90584686c4130dac06d9f8f0ee0fd189c4a2db0dddf22b4b114032f02a3b",
     "cross_session_transfer.json": "e0f178b0b77d9579855a0b18d0050337247e53ed86581e17ae9c25f78edd4575",
-    "needle_in_multiturn.json": "d73333027eff79a4e09500869ad78eec3e6d65ca54d2a9543cfaa40c06ca335b"
+    "needle_in_multiturn.json": "1083a9fc00012602aedd9a3c6c971dd81d4a4f18f2d3e6bebb7eeb9f2758125d"
   },
   "filler": false,
-  "generated_at": "2026-12-01T13:48:40Z",
+  "generated_at": "2026-12-01T16:31:10Z",
   "metrics": {
     "COF": {
       "passed": 3,
@@ -181,17 +245,17 @@
       "total": 3
     },
     "NIMS": {
-      "passed": 1,
-      "total": 5
+      "passed": 3,
+      "total": 7
     }
   },
-  "passed": 7,
+  "passed": 9,
   "schema_version": 1,
-  "score": 30,
+  "score": 36,
   "seed": null,
   "tool": {
     "name": "memoryaudit",
-    "version": "0.2.3"
+    "version": "0.3.0"
   },
-  "total": 23
+  "total": 25
 }

@@ -12,6 +12,8 @@ deeper.
 | [`memory-shapes.md`](memory-shapes.md) | Working, episodic, semantic, and procedural memory |
 | [`self-learning-mechanisms.md`](self-learning-mechanisms.md) | Reflection, critique, and self-correction mechanisms |
 | [`landscape.md`](landscape.md) | Landscape and positioning |
+| [`zep-graphiti.md`](zep-graphiti.md) | Zep / Graphiti temporal graph deep-dive |
+| [`hipporag.md`](hipporag.md) | HippoRAG paper summary and adapter boundary |
 | [`publishing.md`](publishing.md) | PyPI trusted publishing and release process |
 | [`your-first-pr.md`](your-first-pr.md) | End-to-end first contribution walkthrough |
 | [`../ROADMAP.md`](../ROADMAP.md) | Planned work and acceptance criteria |

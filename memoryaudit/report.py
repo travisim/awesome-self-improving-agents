@@ -31,6 +31,8 @@ def to_dict(result: AuditResult) -> Dict[str, Any]:
                 "passed": case.passed,
                 "error": case.error,
                 "detail": case.detail,
+                "iterations": case.iterations,
+                "degenerate": case.degenerate,
             }
             for case in result.cases
         ],
@@ -52,6 +54,8 @@ def from_dict(payload: Dict[str, Any]) -> AuditResult:
                 passed=bool(raw.get("passed")),
                 detail=str(raw.get("detail") or ""),
                 error=raw.get("error"),
+                iterations=int(raw.get("iterations") or 0),
+                degenerate=int(raw.get("degenerate") or 0),
             )
         )
     return AuditResult(

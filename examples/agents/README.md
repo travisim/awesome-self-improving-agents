@@ -17,14 +17,14 @@ chmod +x examples/agents/claude-code.sh
 memoryaudit run --agent "command:examples/agents/claude-code.sh" --limit 3
 ```
 
-Drop `--limit` for the full 23 cases. Add `--filler` while testing NIMS: it fills
+Drop `--limit` for the full 25 cases. Add `--filler` while testing NIMS: it fills
 each session to `total_turns`, which makes the command agent read a realistic
 context instead of a single needle. `--agent-timeout` caps each call (default
 120s); `--fail-fast` stops after the first failure.
 
 ## Two things to expect
 
-1. **Cost.** One model call per case (23 total). Start with `--limit`.
+1. **Cost.** One model call per case (25 total). Start with `--limit`.
 2. **Statelessness.** A one-shot CLI has no memory between invocations, so
    **CSST will fail** — the skill taught in session 1 cannot survive into
    session 2. That is a true finding about the setup, not a defect in the audit.

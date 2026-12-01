@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "memoryaudit"
-version = "0.2.3"
+version = "0.3.0"
 description = "A local, vendor-neutral audit for AI agent memory: run COF/NIMS/CSST against your own agent and get a reproducible scorecard."
 readme = "README.md"
 requires-python = ">=3.9"

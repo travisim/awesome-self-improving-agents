@@ -79,14 +79,18 @@ and filler never contains an expected value (a test enforces this).
 
 ---
 
-### 4. VSCE — Verbal Self-Correction Efficiency 🚧 *dataset shipped, harness wanted*
+### 4. VSCE — Verbal Self-Correction Efficiency ✅ *source harness*
 
 **Question:** how many reflection iterations does an agent need to converge, and does it converge at all?
 
-**Status:** the dataset and schema validation ship in
-[`dataset/verbal_self_correction.json`](dataset/verbal_self_correction.json)
-(issue #7). The convergence harness that runs an agent through the loop is not
-shipped yet, so no VSCE scores are produced.
+**Status:** dataset, schema validation, and a source-checkout harness ship in
+[`dataset/verbal_self_correction.json`](dataset/verbal_self_correction.json).
+The verifier scripts live in `benchmarks/verifiers`, so VSCE is not included in
+the installed wheel or `run_all`; run it from the repository checkout:
+
+```bash
+memoryaudit run --metric VSCE --agent "command:your-agent" --json vsce.json
+```
 
 **Record:**
 
@@ -103,14 +107,18 @@ shipped yet, so no VSCE scores are produced.
 ```
 
 The verifier is an executable command; `verifiers/contains.py` is a deterministic
-offline example that reads the candidate answer on stdin. A harness should run the
-verifier after each iteration and count how many iterations precede the first
-exit 0.
+offline example that reads the candidate answer on stdin. The harness runs the
+verifier after each attempt, feeds the verifier output back, and counts
+iterations until the first exit 0.
 
-**Score (spec):** `iterations_to_convergence` per task, plus `convergence_rate`,
-plus a *degenerate-reflection rate* (critiques that do not change the next action).
-That last one is the real signal: an agent that "reflects" for four turns and
-reruns the identical command is not reflecting.
+**Score:** `convergence_rate` (converged / total), with per-case `iterations` to
+convergence and a `degenerate` count (consecutive identical answers). The dataset
+also records `expected_convergence_iteration` for comparison; it is not a pass
+condition. An agent that "reflects" for four turns and repeats the identical
+answer is not reflecting, which is what the degenerate count exposes.
+
+Verifier commands are trusted dataset content. Do not run a VSCE dataset from an
+untrusted source.
 
 ---
 
@@ -195,8 +203,8 @@ echoing agent scores **0/15 COF**.
   the audit continues (unless `--fail-fast`).
 * Case score is `passed / total`; the report score is
   `round(100 * passed / total)`.
-* Per-metric counts are also reported. One case is worth 4.3 points out of 23; do
-  not read small differences as a ranking.
+* Per-metric counts are also reported. One memory case is worth 4.0 points out of 25;
+  do not read small differences as a ranking.
 
 ### Reproducibility
 
@@ -266,6 +274,9 @@ python3 benchmarks/runner/eval_memory.py --stats
 
 # show discoverable adapters
 python3 benchmarks/runner/eval_memory.py --list-adapters
+
+# machine-readable validation (issue #9)
+python3 benchmarks/runner/eval_memory.py --validate --json
 ```
 
 Exit code is non-zero on any schema error, so CI fails loudly instead of silently passing.

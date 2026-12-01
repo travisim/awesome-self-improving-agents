@@ -268,22 +268,51 @@ def validate_file(filename: str, spec: Dict[str, Any], seen_ids: Dict[str, str])
     return (len(errors) == 0), len(data), errors
 
 
-def cmd_validate() -> int:
-    print("Validating benchmark datasets\n")
+def cmd_validate(json_output: bool = False) -> int:
     all_ok = True
     total_cases = 0
     seen_ids: Dict[str, str] = {}
+    results: List[Dict[str, Any]] = []
 
     for filename, spec in SCHEMAS.items():
         ok, count, errors = validate_file(filename, spec, seen_ids)
-        metric = spec["metric"]
+        results.append(
+            {
+                "file": filename,
+                "metric": spec["metric"],
+                "ok": ok,
+                "cases": count,
+                "errors": errors,
+            }
+        )
         if ok:
-            print(f"  PASS  {filename:34s} {metric:5s} {count:3d} cases")
             total_cases += count
         else:
             all_ok = False
-            print(f"  FAIL  {filename:34s} {metric:5s} {count:3d} cases")
-            for error in errors:
+
+    if json_output:
+        print(
+            json.dumps(
+                {"ok": all_ok, "total_cases": total_cases, "datasets": results},
+                indent=2,
+                sort_keys=True,
+            )
+        )
+        return 0 if all_ok else 1
+
+    print("Validating benchmark datasets\n")
+    for result in results:
+        if result["ok"]:
+            print(
+                f"  PASS  {result['file']:34s} {result['metric']:5s} "
+                f"{result['cases']:3d} cases"
+            )
+        else:
+            print(
+                f"  FAIL  {result['file']:34s} {result['metric']:5s} "
+                f"{result['cases']:3d} cases"
+            )
+            for error in result["errors"]:
                 print(f"          - {error}")
 
     print()
@@ -387,6 +416,7 @@ def main() -> int:
     parser.add_argument("--list", action="store_true", help="list cases in each dataset")
     parser.add_argument("--stats", action="store_true", help="print corpus statistics")
     parser.add_argument("--list-adapters", action="store_true", help="show registered memory adapters")
+    parser.add_argument("--json", action="store_true", help="emit --validate results as JSON")
     args = parser.parse_args()
 
     if not any((args.validate, args.list, args.stats, args.list_adapters)):
@@ -396,7 +426,7 @@ def main() -> int:
 
     status = 0
     if args.validate:
-        status |= cmd_validate()
+        status |= cmd_validate(json_output=args.json)
     if args.list:
         status |= cmd_list()
     if args.stats:

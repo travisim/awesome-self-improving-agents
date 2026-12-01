@@ -41,7 +41,7 @@ def _cmd_run(args: argparse.Namespace) -> int:
             timeout=args.agent_timeout,
             agent_cwd=args.agent_cwd,
         )
-    except (RuntimeError, ValueError) as exc:
+    except (RuntimeError, ValueError, FileNotFoundError) as exc:
         print(f"memoryaudit: {exc}", file=sys.stderr)
         return 2
 
@@ -58,7 +58,7 @@ def _cmd_run(args: argparse.Namespace) -> int:
             result = runner.run_all(agent, **options)
         else:
             result = runner.run_metric(agent, args.metric, **options)
-    except ValueError as exc:
+    except (ValueError, FileNotFoundError) as exc:
         print(f"memoryaudit: {exc}", file=sys.stderr)
         return 2
     finally:
@@ -111,6 +111,12 @@ def _cmd_list(_args: argparse.Namespace) -> int:
                 f"{metric:<6} {name:<34} {counts.get(metric, 0):>6}  "
                 f"{fingerprints[name][:16]}"
             )
+    if datasets.vsce_path() is not None:
+        digest = datasets.vsce_sha256() or ""
+        print(
+            f"{'VSCE':<6} {datasets.VSCE_FILE:<34} "
+            f"{len(datasets.load_vsce()):>6}  {digest[:16]}"
+        )
     return 0
 
 
@@ -142,7 +148,13 @@ def _add_run_options(run: argparse.ArgumentParser) -> None:
         "for a real memory backend, or 'command:<shell command>' for any program that "
         "reads a prompt on stdin and writes an answer on stdout",
     )
-    run.add_argument("--metric", choices=["all", "COF", "NIMS", "CSST"], default="all")
+    run.add_argument(
+        "--metric",
+        choices=["all", "COF", "NIMS", "CSST", "VSCE"],
+        default="all",
+        help="VSCE is a reflection metric and requires a source checkout "
+        "(its verifier scripts are not shipped in the wheel)",
+    )
     run.add_argument("--limit", type=int, default=None, help="cap cases per metric")
     run.add_argument(
         "--agent-timeout",

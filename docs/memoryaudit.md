@@ -20,7 +20,7 @@ uvx --from git+https://github.com/travisim/awesome-self-improving-agents memorya
 
 ```bash
 python3 -m pip install \
-  https://github.com/travisim/awesome-self-improving-agents/releases/download/v0.2.3/memoryaudit-0.2.3-py3-none-any.whl
+  https://github.com/travisim/awesome-self-improving-agents/releases/download/v0.3.0/memoryaudit-0.3.0-py3-none-any.whl
 ```
 
 **From source**:
@@ -105,10 +105,10 @@ Progress lines go to stderr: one before each case starts (so a slow command
 agent shows that it is alive) and one when it finishes.
 
 ```
-[1/23] COF cof-001 running...
-[1/23] COF cof-001 PASS
-[2/23] COF cof-002 running...
-[2/23] COF cof-002 FAIL
+[1/25] COF cof-001 running...
+[1/25] COF cof-001 PASS
+[2/25] COF cof-002 running...
+[2/25] COF cof-002 FAIL
 ```
 
 Re-render a stored report without rerunning the agent:
@@ -125,7 +125,7 @@ memoryaudit report --input report.json --badge badge.svg
 | **NIMS** (5 cases) | A constraint is observed, then queried later | Answer contains the exact expected value |
 | **CSST** (3 cases) | A skill is taught in session 1, then requested in a new session | Answer contains the expected command |
 
-23 cases total. Matching uses **word boundaries**, not raw substrings: the stale
+25 memory cases total. Matching uses **word boundaries**, not raw substrings: the stale
 trap `npm` must not match inside the correct answer `pnpm`. When the stale value
 is a prefix of the expected value (`v1.2` inside `v1.2.7`), occurrences covered by
 the expected answer are ignored; an answer that also mentions the stale value
@@ -161,7 +161,7 @@ memoryaudit run --json report.json --badge badge.svg
   "generated_at": "2026-11-30T00:00:00Z",
   "agent": "command:my-agent",
   "datasets": {"contradiction_overwrite.json": "<sha256>"},
-  "score": 87, "passed": 20, "total": 23,
+  "score": 88, "passed": 22, "total": 25,
   "metrics": {"COF": {"passed": 13, "total": 15}},
   "filler": false, "seed": null, "aborted": false,
   "cases": [{"metric": "COF", "id": "cof-001", "passed": true, "detail": "..."}]
@@ -176,7 +176,7 @@ The badge is a standalone SVG:
 
 ## Honest limitations
 
-- **The suite is small.** 23 cases catch classes of failure, not a fine-grained
+- **The suite is small.** 25 memory cases catch classes of failure, not a fine-grained
   ranking. One case is 4.3 points; do not read small deltas as a ranking.
 - **Scoring is phrase-exact.** A formatted expectation like `25 MB` will not match
   a memory that stores `MAX_UPLOAD_SIZE_MB: 25`, even if the agent understood it.
@@ -196,6 +196,19 @@ The badge is a standalone SVG:
 - **The score is not a model quality measure.** With `--agent baseline` it
   measures retrieval; with `memory:<backend>` it measures that backend; with a
   command agent it measures that agent's end-to-end behaviour under this harness.
+
+## VSCE (reflection harness)
+
+VSCE is a separate reflection metric, not part of `run_all`. Run it from a
+source checkout because its verifier scripts live in `benchmarks/verifiers`:
+
+```bash
+memoryaudit run --metric VSCE --agent "command:your-agent" --json vsce.json
+```
+
+Each case asks for a corrected action, feeds the verifier result back, and
+records `iterations` to convergence plus a `degenerate` count (consecutive
+identical answers). It is not included in the 25-case memory score.
 
 ## Adding scenarios
 

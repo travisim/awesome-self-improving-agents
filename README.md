@@ -17,7 +17,7 @@
 </div>
 
 > [!IMPORTANT]
-> **Release status (2026-12-01):** `v0.2.3` is available as a **GitHub release**
+> **Release status (2026-12-02):** `v0.3.0` is available as a **GitHub release**
 > with an sdist and wheel; `v0.1.0` is tagged. **`memoryaudit` is not on PyPI
 > yet**, so install from the release wheel, `uvx`, or source. See
 > [ROADMAP.md](ROADMAP.md) for the exact PyPI blocker.
@@ -190,7 +190,7 @@ uvx --from git+https://github.com/travisim/awesome-self-improving-agents memorya
 
 ```bash
 python3 -m pip install \
-  https://github.com/travisim/awesome-self-improving-agents/releases/download/v0.2.3/memoryaudit-0.2.3-py3-none-any.whl
+  https://github.com/travisim/awesome-self-improving-agents/releases/download/v0.3.0/memoryaudit-0.3.0-py3-none-any.whl
 ```
 
 **From source**:
@@ -220,7 +220,7 @@ and (for filler runs) the seed. It ships no model results: every number is
 computed in the run that produced it.
 
 **See a real run:** [`examples/reports/baseline.json`](examples/reports/baseline.json)
-is a committed baseline run (30/100; retrieval baseline, not a model score),
+is a committed baseline run (36/100; retrieval baseline, not a model score),
 with its [`badge`](examples/reports/baseline-badge.svg). The
 [example report README](examples/reports/README.md) explains how to regenerate it.
 
@@ -239,12 +239,13 @@ Three agent modes are built in:
 | Metric | Cases | Pass rule |
 | :--- | ---: | :--- |
 | **COF** — Contradiction & Overwrite Fidelity | 15 | Answer contains the updated fact (or all `expected_terms`) **and not** the stale one |
-| **NIMS** — Needle in Multi-Turn Session | 5 | Answer contains the exact expected value; `--filler` adds deterministic distraction |
+| **NIMS** — Needle in Multi-Turn Session | 7 | Answer contains the exact expected value; `--filler` adds deterministic distraction |
 | **CSST** — Cross-Session Skill Transfer | 3 | Answer contains the expected command after a session boundary |
-| **VSCE** — Verbal Self-Correction Efficiency | 5 | Dataset + schema validated; the convergence harness is still wanted |
+| **VSCE** — Verbal Self-Correction Efficiency | 5 | Source harness: iterations to convergence + degenerate-reflection count |
 
-**23 scored cases** (COF 15, NIMS 5, CSST 3) and **28 validated scenarios**
-including the VSCE dataset. Matching uses word boundaries, not raw substrings;
+**25 memory cases** (COF 15, NIMS 7, CSST 3) and **30 validated scenarios**
+including the 5-case VSCE dataset. VSCE is run separately with `--metric VSCE`
+from a source checkout. Matching uses word boundaries, not raw substrings;
 prefix traps such as `npm`/`pnpm` and `v1.2`/`v1.2.7` are handled explicitly.
 
 👉 **[`docs/memoryaudit.md`](docs/memoryaudit.md)** — agent contract, flags, JSON
@@ -255,16 +256,16 @@ aggregation, and known false-positive classes.
 
 ## Verified State
 
-Last verified: **2026-12-01**.
+Last verified: **2026-12-02**.
 
 | Check | Result |
 | :--- | :--- |
-| Unit tests | **65 passed, 3 skipped** (live vendor CRUD tests) |
+| Unit tests | **70 passed, 3 skipped** (live vendor CRUD tests) |
 | Python versions | **3.9, 3.10, 3.11, 3.12, 3.13** in CI |
 | Lint | `uvx ruff@latest check .` clean |
-| Dataset validation | **28 scenarios** across COF/NIMS/CSST/VSCE |
+| Dataset validation | **30 scenarios** across COF/NIMS/CSST/VSCE |
 | Packaged data | `python3 tools/sync_datasets.py --check` in sync |
-| Selftest | **23 cases**, baseline 30/100 |
+| Selftest | **25 cases**, baseline 36/100 |
 | Build | `uv build` + `twine check` pass; wheel installs in a clean venv |
 | CI | green on `main` ([Validate workflow](https://github.com/travisim/awesome-self-improving-agents/actions/workflows/validate.yml)) |
 | PyPI | **pending** — no trusted publisher configured yet |
@@ -357,8 +358,8 @@ and removals are welcome via issues and PRs.
 | [**Mem0**](https://github.com/mem0ai/mem0) | 69.5k | Personalized episodic + semantic | Hybrid vector + graph | Multi-tenant fact extraction with automatic add/update/delete of memories. |
 | [**Cognee**](https://github.com/topoteretes/cognee) | 33.6k | GraphRAG + entity triples | Neo4j / LanceDB / NetworkX | Deterministic graph pipelines for repeatable recall. |
 | [**Letta**](https://github.com/letta-ai/letta) (ex-MemGPT) | 25.5k | Hierarchical OS-style memory | Postgres / SQLite | Treats the context window as RAM and pages state to archival storage. |
-| [**Zep**](https://github.com/getzep/zep) | 5.0k | Temporal knowledge graph | Graph + vector | Time-aware graph that resolves entity facts across long timelines. |
-| [**HippoRAG**](https://github.com/OSU-NLP-Group/HippoRAG) | 4.1k | Hippocampal indexing graph | KG + Personalized PageRank | Multi-hop associative recall inspired by memory consolidation. |
+| [**Zep**](https://github.com/getzep/zep) | 5.0k | Temporal knowledge graph | Graph + vector | Time-aware graph that resolves entity facts across long timelines. [Deep dive](docs/zep-graphiti.md). |
+| [**HippoRAG**](https://github.com/OSU-NLP-Group/HippoRAG) | 4.1k | Hippocampal indexing graph | KG + Personalized PageRank | Multi-hop associative recall inspired by memory consolidation. [Deep dive](docs/hipporag.md). |
 | [**LangMem**](https://github.com/langchain-ai/langmem) | 1.8k | In-context + long-term episodic | LangGraph state | Memory SDK wired into stateful LangGraph agents. |
 
 ### Improvement loops, skill libraries & agent scaffolds
@@ -451,9 +452,9 @@ implemented vs. planned is marked explicitly.
 | Metric | What it measures | Status |
 | :--- | :--- | :--- |
 | **COF** — Contradiction & Overwrite Fidelity | Does the agent answer with the *updated* fact, not the stale one, when a preference/endpoint changes mid-history? | ✅ 15 cases + schema validation |
-| **NIMS** — Needle in Multi-Turn Session | Can it recall a constraint injected 20/50/100 turns back through noise? | ✅ 5 cases + deterministic `--filler` |
+| **NIMS** — Needle in Multi-Turn Session | Can it recall a constraint injected 20/25/50/75/100 turns back through noise? | ✅ 7 cases + deterministic `--filler` |
 | **CSST** — Cross-Session Skill Transfer | Does a skill taught in Session 1 actually execute in Session 2? | ✅ 3 cases + schema validation |
-| **VSCE** — Verbal Self-Correction Efficiency | Reflection iterations to convergence on a task with an executable verifier. | 🚧 Dataset + schema; harness wanted — [#7](https://github.com/travisim/awesome-self-improving-agents/issues/7) |
+| **VSCE** — Verbal Self-Correction Efficiency | Reflection iterations to convergence on a task with an executable verifier. | ✅ Dataset + source harness (`--metric VSCE`) |
 | **Adapter parity** | Same agent, swap memory backend, measure delta. | ✅ Mem0 / Zep / Letta adapters (optional SDKs) |
 
 ```bash
@@ -490,7 +491,7 @@ The raw historical record remains in [`data/leaderboard.json`](data/leaderboard.
 and is explicitly **not** a benchmark; CI continues to enforce that unverified
 rows carry no numeric scores.
 
-**Latest audits (small N, not a ranking):** [v0.2.3 Claude Code and Codex
+**Historical audits (v0.2.3; v0.3.0 changed NIMS/VSCE hashes):** [Claude Code and Codex
 results](https://github.com/travisim/awesome-self-improving-agents/discussions/16)
 with configs, per-case details, and a [JSON gist](https://gist.github.com/travisim/dac2fccd9c67903361cda78357ae8e07).
 
@@ -531,6 +532,8 @@ does not appear.
 | [`docs/memory-shapes.md`](docs/memory-shapes.md) | Working, episodic, semantic, and procedural memory |
 | [`docs/self-learning-mechanisms.md`](docs/self-learning-mechanisms.md) | Reflection, critique, and self-correction mechanisms |
 | [`docs/landscape.md`](docs/landscape.md) | Landscape and positioning |
+| [`docs/zep-graphiti.md`](docs/zep-graphiti.md) | Zep / Graphiti temporal graph deep-dive |
+| [`docs/hipporag.md`](docs/hipporag.md) | HippoRAG paper summary and adapter boundary |
 | [`docs/publishing.md`](docs/publishing.md) | PyPI trusted publishing and release process |
 | [`docs/your-first-pr.md`](docs/your-first-pr.md) | End-to-end first contribution |
 | [`docs/README.md`](docs/README.md) | Documentation index |
@@ -544,7 +547,7 @@ does not appear.
 
 - [ ] Publish `memoryaudit` to PyPI (workflow exists; the trusted publisher and
       PyPI environment still need owner setup).
-- [x] VSCE dataset + schema (the convergence harness is still wanted) — [#7](https://github.com/travisim/awesome-self-improving-agents/issues/7)
+- [x] VSCE dataset + source convergence harness (`--metric VSCE`) — [#7](https://github.com/travisim/awesome-self-improving-agents/issues/7)
 - [x] Adapter parity harness (Mem0 / Zep / Letta behind one interface).
 - [ ] Five published, reproducible runs against real memory setups.
 - [ ] Public leaderboard where every entry links its config + dataset hashes.

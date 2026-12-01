@@ -82,6 +82,14 @@ class AdapterUnitTests(unittest.TestCase):
             if previous is not None:
                 os.environ["LETTA_AGENT_ID"] = previous
 
+    def test_hipporag_is_an_unregistered_stub(self):
+        from benchmarks.runner.adapters import available_adapters
+        from benchmarks.runner.adapters.hipporag import HippoRAGAdapter
+
+        self.assertNotIn("hipporag-stub", available_adapters())
+        with self.assertRaises(RuntimeError):
+            HippoRAGAdapter()
+
     def test_vendor_adapters_expose_the_interface(self):
         for cls in (Mem0Adapter, ZepAdapter, LettaAdapter):
             for method in ("store", "retrieve", "update", "reset"):

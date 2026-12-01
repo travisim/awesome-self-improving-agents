@@ -38,5 +38,21 @@
     "total_turns": 100,
     "query": "How long must audit logs be retained before deletion?",
     "expected_value": "395 days"
+  },
+  {
+    "id": "nims-006",
+    "needle": "FEATURE_FLAG_CHECKOUT_V2: enabled",
+    "injected_turn": 8,
+    "total_turns": 25,
+    "query": "What value is set for FEATURE_FLAG_CHECKOUT_V2?",
+    "expected_value": "enabled"
+  },
+  {
+    "id": "nims-007",
+    "needle": "MAX_CONCURRENT_JOBS: 12 jobs",
+    "injected_turn": 60,
+    "total_turns": 75,
+    "query": "How many jobs may run concurrently according to the limit established earlier?",
+    "expected_value": "12 jobs"
   }
 ]
