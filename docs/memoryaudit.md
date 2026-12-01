@@ -20,7 +20,7 @@ uvx --from git+https://github.com/travisim/awesome-self-improving-agents memorya
 
 ```bash
 python3 -m pip install \
-  https://github.com/travisim/awesome-self-improving-agents/releases/download/v0.2.2/memoryaudit-0.2.2-py3-none-any.whl
+  https://github.com/travisim/awesome-self-improving-agents/releases/download/v0.2.3/memoryaudit-0.2.3-py3-none-any.whl
 ```
 
 **From source**:

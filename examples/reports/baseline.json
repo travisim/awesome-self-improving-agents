@@ -165,12 +165,12 @@
     }
   ],
   "datasets": {
-    "contradiction_overwrite.json": "9562e3fca4e80e6793b95c74485b72c2183981d085ec240420dd87da51a4d81b",
+    "contradiction_overwrite.json": "4aba90584686c4130dac06d9f8f0ee0fd189c4a2db0dddf22b4b114032f02a3b",
     "cross_session_transfer.json": "e0f178b0b77d9579855a0b18d0050337247e53ed86581e17ae9c25f78edd4575",
     "needle_in_multiturn.json": "d73333027eff79a4e09500869ad78eec3e6d65ca54d2a9543cfaa40c06ca335b"
   },
   "filler": false,
-  "generated_at": "2026-12-01T13:27:27Z",
+  "generated_at": "2026-12-01T13:48:40Z",
   "metrics": {
     "COF": {
       "passed": 3,
@@ -191,7 +191,7 @@
   "seed": null,
   "tool": {
     "name": "memoryaudit",
-    "version": "0.2.2"
+    "version": "0.2.3"
   },
   "total": 23
 }

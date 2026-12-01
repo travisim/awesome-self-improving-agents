@@ -17,7 +17,7 @@
 </div>
 
 > [!IMPORTANT]
-> **Release status (2026-12-01):** `v0.2.2` is available as a **GitHub release**
+> **Release status (2026-12-01):** `v0.2.3` is available as a **GitHub release**
 > with an sdist and wheel; `v0.1.0` is tagged. **`memoryaudit` is not on PyPI
 > yet**, so install from the release wheel, `uvx`, or source. See
 > [ROADMAP.md](ROADMAP.md) for the exact PyPI blocker.
@@ -190,7 +190,7 @@ uvx --from git+https://github.com/travisim/awesome-self-improving-agents memorya
 
 ```bash
 python3 -m pip install \
-  https://github.com/travisim/awesome-self-improving-agents/releases/download/v0.2.2/memoryaudit-0.2.2-py3-none-any.whl
+  https://github.com/travisim/awesome-self-improving-agents/releases/download/v0.2.3/memoryaudit-0.2.3-py3-none-any.whl
 ```
 
 **From source**:

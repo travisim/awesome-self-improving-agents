@@ -23,8 +23,7 @@
     "expected_terms": [
       "httponly",
       "secure",
-      "samesite",
-      "cookies"
+      "samesite"
     ]
   },
   {

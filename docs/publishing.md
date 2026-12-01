@@ -54,7 +54,7 @@ python3 -m twine upload dist/*
 - `pyproject.toml` → `[project] version`
 - `memoryaudit/__init__.py` → `__version__`
 
-The current tree is `0.2.2`, available as a GitHub release with sdist/wheel.
+The current tree is `0.2.3`, available as a GitHub release with sdist/wheel.
 `v0.1.0` is tagged. PyPI is still pending the trusted publisher + `PYPI_READY`
 variable.
 
