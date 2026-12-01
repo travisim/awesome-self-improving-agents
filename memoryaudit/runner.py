@@ -41,6 +41,19 @@ def contains(text: str, phrase: str) -> bool:
     return re.search(pattern, text) is not None
 
 
+def matches_expected(answer: str, expected: str, terms: Optional[List[str]] = None) -> bool:
+    """Match an expected phrase, or a set of required terms when provided.
+
+    ``expected_terms`` exists for formatting/order variants (for example
+    ``httpOnly SameSite secure cookies`` versus separate code spans). It is
+    still a deterministic token check, not an LLM judge; stale values must
+    still be absent under the COF rule.
+    """
+    if terms:
+        return all(contains(answer, normalize(term)) for term in terms)
+    return contains(answer, expected)
+
+
 def contains_stale(answer: str, stale: str, expected: str) -> bool:
     """Return True when the stale fact appears outside the expected answer.
 
@@ -223,9 +236,10 @@ def _iter_cof(
         answer, error = _ask(agent, case["query"])
         expected = normalize(case["expected_answer"])
         stale = normalize(case["stale_trap"])
+        terms = [normalize(term) for term in case.get("expected_terms", [])]
         passed = (
             error is None
-            and contains(answer, expected)
+            and matches_expected(answer, expected, terms)
             and not contains_stale(answer, stale, expected)
         )
         yield CaseResult("COF", case["id"], passed, answer[:200], error)

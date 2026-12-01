@@ -17,7 +17,7 @@
 </div>
 
 > [!IMPORTANT]
-> **Release status (2026-12-01):** `v0.2.1` is available as a **GitHub release**
+> **Release status (2026-12-01):** `v0.2.2` is available as a **GitHub release**
 > with an sdist and wheel; `v0.1.0` is tagged. **`memoryaudit` is not on PyPI
 > yet**, so install from the release wheel, `uvx`, or source. See
 > [ROADMAP.md](ROADMAP.md) for the exact PyPI blocker.
@@ -190,7 +190,7 @@ uvx --from git+https://github.com/travisim/awesome-self-improving-agents memorya
 
 ```bash
 python3 -m pip install \
-  https://github.com/travisim/awesome-self-improving-agents/releases/download/v0.2.1/memoryaudit-0.2.1-py3-none-any.whl
+  https://github.com/travisim/awesome-self-improving-agents/releases/download/v0.2.2/memoryaudit-0.2.2-py3-none-any.whl
 ```
 
 **From source**:
@@ -238,7 +238,7 @@ Three agent modes are built in:
 
 | Metric | Cases | Pass rule |
 | :--- | ---: | :--- |
-| **COF** — Contradiction & Overwrite Fidelity | 15 | Answer contains the updated fact **and not** the stale one |
+| **COF** — Contradiction & Overwrite Fidelity | 15 | Answer contains the updated fact (or all `expected_terms`) **and not** the stale one |
 | **NIMS** — Needle in Multi-Turn Session | 5 | Answer contains the exact expected value; `--filler` adds deterministic distraction |
 | **CSST** — Cross-Session Skill Transfer | 3 | Answer contains the expected command after a session boundary |
 | **VSCE** — Verbal Self-Correction Efficiency | 5 | Dataset + schema validated; the convergence harness is still wanted |
@@ -255,11 +255,11 @@ aggregation, and known false-positive classes.
 
 ## Verified State
 
-Last verified: **2026-11-30**.
+Last verified: **2026-12-01**.
 
 | Check | Result |
 | :--- | :--- |
-| Unit tests | **61 passed, 3 skipped** (live vendor CRUD tests) |
+| Unit tests | **65 passed, 3 skipped** (live vendor CRUD tests) |
 | Python versions | **3.9, 3.10, 3.11, 3.12, 3.13** in CI |
 | Lint | `uvx ruff@latest check .` clean |
 | Dataset validation | **28 scenarios** across COF/NIMS/CSST/VSCE |
@@ -281,6 +281,12 @@ Re-run the checks before claiming the repo is healthy. The exact commands are in
   drift.
 - **Strict COF.** An answer containing both the updated and stale fact fails,
   except when the stale string is merely a substring of the expected value.
+  Optional `expected_terms` accept order/format variants without accepting the
+  stale fact.
+- **Dataset integrity is tested.** Every COF trap is verbatim in the initial turn,
+  every COF expected answer/term is in the update, every NIMS expected value is in
+  its needle, and every CSST command is in its teaching. The validator fails
+  otherwise.
 - **Errors count as failures.** Agent timeouts and non-zero exits are recorded,
   not hidden.
 - **No unverified leaderboard.** The old community-reported table was removed;

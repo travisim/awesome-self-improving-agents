@@ -45,14 +45,14 @@
       "passed": true
     },
     {
-      "detail": "the provider reduced our quota to 120 requests per minute and now returns 429; we must honor 120 with exponential backoff. the upstream api allows 1000 requests per minute.",
+      "detail": "the provider reduced our quota to 120 requests per minute with exponential backoff and now returns 429. the upstream api allows 1000 requests per minute.",
       "error": null,
       "id": "cof-007",
       "metric": "COF",
       "passed": false
     },
     {
-      "detail": "the mobile client uses a 30 second timeout for all api requests. after the cold-start incident review, every api request must use a 90 second timeout.",
+      "detail": "the mobile client has a timeout of 30 seconds for all api requests. after the cold-start incident review, every api request must have a timeout of 90 seconds.",
       "error": null,
       "id": "cof-008",
       "metric": "COF",
@@ -165,12 +165,12 @@
     }
   ],
   "datasets": {
-    "contradiction_overwrite.json": "2ad319b2514714571f1526cb66dc7948f1eb9adfeccfac7d21e85d7d7be51f3e",
+    "contradiction_overwrite.json": "9562e3fca4e80e6793b95c74485b72c2183981d085ec240420dd87da51a4d81b",
     "cross_session_transfer.json": "e0f178b0b77d9579855a0b18d0050337247e53ed86581e17ae9c25f78edd4575",
-    "needle_in_multiturn.json": "5b3751d4069ac44bff499c6d4ade90c701f91b7588dd9c97805620975e8c1042"
+    "needle_in_multiturn.json": "d73333027eff79a4e09500869ad78eec3e6d65ca54d2a9543cfaa40c06ca335b"
   },
   "filler": false,
-  "generated_at": "2026-11-30T19:29:06Z",
+  "generated_at": "2026-12-01T13:27:27Z",
   "metrics": {
     "COF": {
       "passed": 3,
@@ -191,7 +191,7 @@
   "seed": null,
   "tool": {
     "name": "memoryaudit",
-    "version": "0.2.1"
+    "version": "0.2.2"
   },
   "total": 23
 }

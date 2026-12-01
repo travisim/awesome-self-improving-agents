@@ -119,21 +119,14 @@ class RobustnessTests(unittest.TestCase):
         self.assertEqual(result.passed, 0)
         self.assertEqual(result.score, 0)
 
-    def test_echoing_agent_passes_nims_but_fails_cof(self):
-        # Echoing the context returns both the stale and updated fact, so COF
-        # must fail; the needle is still present, so NIMS passes.
+    def test_echoing_agent_passes_nims_but_fails_all_cof(self):
+        # Echoing returns both the stale and updated fact. COF must fail every
+        # case now that every trap is verbatim in the initial turn.
         result = runner.run_all(SessionAgent(True))
-        # An echoing agent can legitimately pass a COF case when the stale trap
-        # does not appear verbatim (e.g. cof-003 says "AWS Lambda using
-        # us-east-1", not "AWS Lambda in us-east-1"). It must not pass all.
-        self.assertLess(
-            result.metrics()["COF"]["passed"],
-            result.metrics()["COF"]["total"],
-        )
-        # Echoing still recovers some NIMS values verbatim (e.g. "8443"),
-        # even though formatted expectations ("25 MB") are missed.
-        self.assertGreater(result.metrics()["NIMS"]["passed"], 0)
-        self.assertLess(
+        self.assertEqual(result.metrics()["COF"]["passed"], 0)
+        # NIMS is a recall check: echoing the needle recovers every expected
+        # value now that the expected value is in the needle.
+        self.assertEqual(
             result.metrics()["NIMS"]["passed"],
             result.metrics()["NIMS"]["total"],
         )
@@ -230,6 +223,29 @@ class RobustnessTests(unittest.TestCase):
         result = runner.run_all(DictAgent(perfect_answers()), fail_fast=True)
         self.assertFalse(result.aborted)
         self.assertEqual(result.total, 23)
+
+    def test_cof_accepts_formatting_variants(self):
+        cases = {
+            case["id"]: case
+            for case in datasets.load("contradiction_overwrite.json")
+        }
+        variants = {
+            "cof-001": "CockroachDB on port 26257",
+            "cof-002": "`httponly`, `secure`, `samesite` cookies",
+            "cof-003": "google cloud run in `us-central1`",
+            "cof-006": "Azure OpenAI, EU",
+            "cof-007": "120 requests per minute; exponential backoff",
+            "cof-015": "2048 mb",
+        }
+        answers = {
+            case["query"]: case["expected_answer"] for case in cases.values()
+        }
+        for case_id, variant in variants.items():
+            answers[cases[case_id]["query"]] = variant
+        result = runner.run_metric(DictAgent(answers), "COF")
+        by_id = {case.case_id: case for case in result.cases}
+        for case_id in variants:
+            self.assertTrue(by_id[case_id].passed, case_id)
 
     def test_prefix_stale_case_is_not_a_false_positive(self):
         case = next(

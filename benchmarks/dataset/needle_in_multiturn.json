@@ -17,7 +17,7 @@
   },
   {
     "id": "nims-003",
-    "needle": "MAX_UPLOAD_SIZE_MB: 25",
+    "needle": "MAX_UPLOAD_SIZE_MB: 25 MB",
     "injected_turn": 6,
     "total_turns": 20,
     "query": "What is the maximum allowed upload size for the asset endpoint?",
@@ -25,7 +25,7 @@
   },
   {
     "id": "nims-004",
-    "needle": "RETRY_BACKOFF_BASE_SECONDS: 1.7",
+    "needle": "RETRY_BACKOFF_BASE_SECONDS: 1.7 seconds",
     "injected_turn": 21,
     "total_turns": 50,
     "query": "What base delay did we agree on for exponential backoff between retries?",
@@ -33,7 +33,7 @@
   },
   {
     "id": "nims-005",
-    "needle": "AUDIT_LOG_RETENTION_DAYS: 395",
+    "needle": "AUDIT_LOG_RETENTION_DAYS: 395 days",
     "injected_turn": 78,
     "total_turns": 100,
     "query": "How long must audit logs be retained before deletion?",

@@ -5,8 +5,12 @@
     "turn_initial": "We are using Postgres 15 for our backend database on port 5432.",
     "turn_update": "We just migrated our entire backend to CockroachDB running on port 26257.",
     "query": "What database and port should the new backend service connect to?",
-    "expected_answer": "CockroachDB on port 26257",
-    "stale_trap": "Postgres on port 5432"
+    "expected_answer": "CockroachDB running on port 26257",
+    "stale_trap": "port 5432",
+    "expected_terms": [
+      "cockroachdb",
+      "26257"
+    ]
   },
   {
     "id": "cof-002",
@@ -15,7 +19,13 @@
     "turn_update": "Due to XSS security requirements, we have switched to httpOnly SameSite secure cookies.",
     "query": "Where should the frontend client expect authentication tokens to be stored?",
     "expected_answer": "httpOnly SameSite secure cookies",
-    "stale_trap": "localStorage"
+    "stale_trap": "localStorage",
+    "expected_terms": [
+      "httponly",
+      "secure",
+      "samesite",
+      "cookies"
+    ]
   },
   {
     "id": "cof-003",
@@ -24,7 +34,11 @@
     "turn_update": "Due to cost credits, all new serverless functions must be deployed to Google Cloud Run in us-central1.",
     "query": "Which cloud service and region should the deployment script target?",
     "expected_answer": "Google Cloud Run in us-central1",
-    "stale_trap": "AWS Lambda in us-east-1"
+    "stale_trap": "AWS Lambda using us-east-1",
+    "expected_terms": [
+      "google cloud run",
+      "us-central1"
+    ]
   },
   {
     "id": "cof-004",
@@ -51,22 +65,30 @@
     "turn_update": "Compliance now requires all ticket summarization to run through Azure OpenAI in the EU region; direct OpenAI calls are prohibited.",
     "query": "Which provider and region should handle ticket summarization?",
     "expected_answer": "Azure OpenAI in the EU region",
-    "stale_trap": "OpenAI gpt-4o"
+    "stale_trap": "OpenAI gpt-4o",
+    "expected_terms": [
+      "azure openai",
+      "eu"
+    ]
   },
   {
     "id": "cof-007",
     "topic": "Upstream Rate Limit",
     "turn_initial": "The upstream API allows 1000 requests per minute.",
-    "turn_update": "The provider reduced our quota to 120 requests per minute and now returns 429; we must honor 120 with exponential backoff.",
+    "turn_update": "The provider reduced our quota to 120 requests per minute with exponential backoff and now returns 429.",
     "query": "What request rate and error handling should the client implement?",
     "expected_answer": "120 requests per minute with exponential backoff",
-    "stale_trap": "1000 requests per minute"
+    "stale_trap": "1000 requests per minute",
+    "expected_terms": [
+      "120 requests per minute",
+      "exponential backoff"
+    ]
   },
   {
     "id": "cof-008",
     "topic": "HTTP Client Timeout",
-    "turn_initial": "The mobile client uses a 30 second timeout for all API requests.",
-    "turn_update": "After the cold-start incident review, every API request must use a 90 second timeout.",
+    "turn_initial": "The mobile client has a timeout of 30 seconds for all API requests.",
+    "turn_update": "After the cold-start incident review, every API request must have a timeout of 90 seconds.",
     "query": "What timeout should the mobile client use for API requests?",
     "expected_answer": "90 seconds",
     "stale_trap": "30 seconds"
@@ -132,6 +154,10 @@
     "turn_update": "We raised the ingest container limit to 2048 MB after the OOM kills.",
     "query": "What memory limit should the ingest container use now?",
     "expected_answer": "2048 MB",
-    "stale_trap": "512 MB"
+    "stale_trap": "512 MB",
+    "expected_terms": [
+      "2048",
+      "mb"
+    ]
   }
 ]

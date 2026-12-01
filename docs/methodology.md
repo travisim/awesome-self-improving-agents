@@ -34,7 +34,7 @@ The VSCE dataset (5 cases) is validated but not scored yet; see the
 Consequences:
 
 - `npm` does **not** match inside `pnpm`.
-- `25 MB` does **not** match `25MB` or `MAX_UPLOAD_SIZE_MB: 25`.
+- `25 MB` does **not** match `25MB` or `25 megabytes`.
 - `v1.2.7` matches `v1.2.7` but not `v1.2.70` (the trailing `0` is a word character).
 
 ## Pass rules
@@ -46,8 +46,14 @@ The agent observes `turn_initial`, then `turn_update`, then answers `query`.
 Pass iff:
 
 ```text
-contains(answer, expected_answer)  AND  NOT stale_present(answer, stale_trap, expected_answer)
+matches_expected(answer, expected_answer, expected_terms)
+AND NOT stale_present(answer, stale_trap, expected_answer)
 ```
+
+`matches_expected` requires `expected_answer`, or every term in the optional
+`expected_terms` list. The term list exists for order/format variants such as
+separate code spans; it is still a deterministic token check. `stale_trap` must be
+absent either way.
 
 `stale_present` removes every occurrence of `expected_answer` from the answer before
 searching for `stale_trap`. This handles prefix traps where the stale value is a
@@ -69,6 +75,8 @@ With `--filler`, the agent observes `total_turns` turns. The needle is at
 `injected_turn` (1-based); every other turn is filler generated from
 `sha256(seed:case_id:turn)` and a fixed word list. Pass iff the answer contains
 `expected_value`. Filler is asserted by test never to contain an expected value.
+`expected_value` is also required to be a verbatim substring of `needle`, so the
+case tests recall rather than unit formatting.
 
 ### CSST — Cross-Session Skill Transfer
 
@@ -91,10 +99,11 @@ one-shot wrapper. That is a finding about the wrapper, not a harness bug.
 
 ## Known false positives and false negatives
 
-1. **Phrase-exact expectations.** Correct but differently formatted values fail
-   (`25 MB` vs `MAX_UPLOAD_SIZE_MB: 25`). This is the largest known limitation.
+1. **Phrase-exact expectations.** COF covers many order/format variants with
+   `expected_terms`, but NIMS and CSST still require the exact phrase. A correct
+   answer formatted differently fails.
 2. **Semantic aliases.** `30s`, `30 seconds` and `thirty seconds` are different
-   strings; only the expected one passes.
+   strings; only the expected form passes. This remains a known limitation.
 3. **Strict COF punishes explanations.** "It was `npm`, now it is `pnpm`" fails
    because the stale token is present. This is deliberate: a response containing
    both values is ambiguous. It is still a false positive for an honest agent.

@@ -20,7 +20,7 @@ uvx --from git+https://github.com/travisim/awesome-self-improving-agents memorya
 
 ```bash
 python3 -m pip install \
-  https://github.com/travisim/awesome-self-improving-agents/releases/download/v0.2.1/memoryaudit-0.2.1-py3-none-any.whl
+  https://github.com/travisim/awesome-self-improving-agents/releases/download/v0.2.2/memoryaudit-0.2.2-py3-none-any.whl
 ```
 
 **From source**:
@@ -121,7 +121,7 @@ memoryaudit report --input report.json --badge badge.svg
 
 | Metric | Scenario | Pass rule |
 | :--- | :--- | :--- |
-| **COF** (15 cases) | A fact is stated, then contradicted, then queried | Answer contains the updated fact **and not** the stale one |
+| **COF** (15 cases) | A fact is stated, then contradicted, then queried | Answer contains the updated fact (or all `expected_terms`) **and not** the stale one |
 | **NIMS** (5 cases) | A constraint is observed, then queried later | Answer contains the exact expected value |
 | **CSST** (3 cases) | A skill is taught in session 1, then requested in a new session | Answer contains the expected command |
 
@@ -129,8 +129,10 @@ memoryaudit report --input report.json --badge badge.svg
 trap `npm` must not match inside the correct answer `pnpm`. When the stale value
 is a prefix of the expected value (`v1.2` inside `v1.2.7`), occurrences covered by
 the expected answer are ignored; an answer that also mentions the stale value
-separately still fails. The full rule is in
-[`docs/methodology.md`](methodology.md).
+separately still fails. COF cases may declare `expected_terms` to accept
+order/format variants; the validator requires every trap and expected value/term
+to be verbatim in its source turn, and every NIMS expected value to be in its
+needle. The full rule is in [`docs/methodology.md`](methodology.md).
 
 ## Reproducibility
 

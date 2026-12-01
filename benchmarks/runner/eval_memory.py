@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
@@ -96,6 +97,17 @@ def _fail(errors: List[str], message: str) -> None:
     errors.append(message)
 
 
+def _norm(text: str) -> str:
+    return " ".join(str(text).lower().split())
+
+
+def _contains(text: str, phrase: str) -> bool:
+    if not phrase:
+        return False
+    pattern = r"(?<!\w)" + re.escape(_norm(phrase)) + r"(?!\w)"
+    return re.search(pattern, _norm(text)) is not None
+
+
 def validate_file(filename: str, spec: Dict[str, Any], seen_ids: Dict[str, str]) -> Tuple[bool, int, List[str]]:
     path = DATASET_DIR / filename
     errors: List[str] = []
@@ -150,7 +162,7 @@ def validate_file(filename: str, spec: Dict[str, Any], seen_ids: Dict[str, str])
             else:
                 seen_ids[case_id] = filename
 
-        extra = sorted(set(record) - set(field_names))
+        extra = sorted(set(record) - set(field_names) - {"expected_terms"})
         if extra:
             print(f"    note: {filename}[{index}] extra keys {extra} (allowed, not validated)")
 
@@ -158,6 +170,8 @@ def validate_file(filename: str, spec: Dict[str, Any], seen_ids: Dict[str, str])
         if filename == "contradiction_overwrite.json":
             expected = record.get("expected_answer")
             stale = record.get("stale_trap")
+            initial = record.get("turn_initial")
+            update = record.get("turn_update")
             if (
                 isinstance(expected, str)
                 and isinstance(stale, str)
@@ -168,6 +182,42 @@ def validate_file(filename: str, spec: Dict[str, Any], seen_ids: Dict[str, str])
                     f"[{index}] expected_answer equals stale_trap — "
                     "case cannot distinguish update from failure",
                 )
+            if (
+                isinstance(stale, str)
+                and isinstance(initial, str)
+                and stale.strip()
+                and not _contains(initial, stale)
+            ):
+                _fail(
+                    errors,
+                    f"[{index}] stale_trap is not a verbatim substring of turn_initial",
+                )
+            if (
+                isinstance(expected, str)
+                and isinstance(update, str)
+                and expected.strip()
+                and not _contains(update, expected)
+            ):
+                _fail(
+                    errors,
+                    f"[{index}] expected_answer is not a verbatim substring of turn_update",
+                )
+            terms = record.get("expected_terms")
+            if terms is not None:
+                if (
+                    not isinstance(terms, list)
+                    or not terms
+                    or not all(isinstance(term, str) and term.strip() for term in terms)
+                ):
+                    _fail(errors, f"[{index}].expected_terms must be a non-empty list of strings")
+                elif isinstance(update, str):
+                    for term in terms:
+                        if not _contains(update, term):
+                            _fail(
+                                errors,
+                                f"[{index}] expected_terms entry {term!r} "
+                                "is not in turn_update",
+                            )
         if filename == "needle_in_multiturn.json":
             injected = record.get("injected_turn")
             total = record.get("total_turns")
@@ -176,6 +226,32 @@ def validate_file(filename: str, spec: Dict[str, Any], seen_ids: Dict[str, str])
                     _fail(errors, f"[{index}] turn counts must be positive")
                 elif injected > total:
                     _fail(errors, f"[{index}] injected_turn ({injected}) exceeds total_turns ({total})")
+            needle = record.get("needle")
+            expected = record.get("expected_value")
+            if (
+                isinstance(needle, str)
+                and isinstance(expected, str)
+                and expected.strip()
+                and not _contains(needle, expected)
+            ):
+                _fail(
+                    errors,
+                    f"[{index}] expected_value is not a verbatim substring of needle",
+                )
+        if filename == "cross_session_transfer.json":
+            teaching = record.get("session_1_teaching")
+            expected = record.get("expected_command")
+            if (
+                isinstance(teaching, str)
+                and isinstance(expected, str)
+                and expected.strip()
+                and not _contains(teaching, expected)
+            ):
+                _fail(
+                    errors,
+                    f"[{index}] expected_command is not a verbatim substring of "
+                    "session_1_teaching",
+                )
         if filename == "verbal_self_correction.json":
             maximum = record.get("max_iterations")
             target = record.get("expected_convergence_iteration")

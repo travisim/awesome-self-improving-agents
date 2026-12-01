@@ -23,8 +23,14 @@ Each case defines:
 | `query` | the question asked after both |
 | `expected_answer` | the post-update truth |
 | `stale_trap` | the answer that indicates the agent used the stale fact |
+| `expected_terms` | optional list of required terms for order/format variants |
 
 **Score:** `correct_with_update / total`. A system that ignores updates can score at most the share of cases where the stale value happens to be right — track that as the trivial baseline.
+
+When `expected_terms` is present, the answer must contain **all** of those terms
+instead of the single `expected_answer` phrase. Terms are deterministic token
+checks for formatting/order variants (for example separate code spans), not an
+LLM judge; `stale_trap` must still be absent.
 
 **Failure signature:** returning `stale_trap` means retrieval ranked an older, equally-similar chunk above the newer one. This is the canonical memory defect.
 
@@ -138,7 +144,8 @@ perfect agent.
 
 A COF case passes when **both** are true:
 
-1. the normalized answer contains `expected_answer`;
+1. the normalized answer contains `expected_answer`, **or** contains every term
+   in `expected_terms` when that optional list is present;
 2. the normalized answer does not contain `stale_trap` outside the expected answer.
 
 Rule 2 has one exception for prefix traps. If the stale value is a substring of
@@ -158,6 +165,21 @@ Worked example using `cof-012` (`expected_answer = "v1.2.7"`,
 
 `npm` / `pnpm` behaves identically: `pnpm` passes, `npm` fails, and
 `pnpm, not npm` fails because the stale value is mentioned explicitly.
+
+### Dataset integrity is enforced
+
+The validator fails a dataset edit unless:
+
+- every COF `stale_trap` is a verbatim substring of `turn_initial`;
+- every COF `expected_answer` and every `expected_terms` entry is a verbatim
+  substring of `turn_update`;
+- every NIMS `expected_value` is a verbatim substring of `needle`;
+- every CSST `expected_command` is a verbatim substring of
+  `session_1_teaching`.
+
+This is what prevents an echoing agent from passing a COF case or a formatted
+expectation from testing formatting instead of recall. Tests also assert that an
+echoing agent scores **0/15 COF**.
 
 ### NIMS and CSST
 

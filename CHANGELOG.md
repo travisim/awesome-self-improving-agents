@@ -4,6 +4,29 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.2] - 2026-12-01
+
+### Fixed
+- COF dataset integrity: every stale trap is now a verbatim substring of the
+  initial turn, and every expected answer is a verbatim substring of the update
+  (15/15). This removes the echoing-agent pass on `cof-003`.
+- COF format variants: optional `expected_terms` accepts order/format variants
+  such as separate code spans (`httponly`, `secure`, `samesite` cookies) while
+  still requiring the stale value to be absent.
+- NIMS dataset integrity: every expected value is now a verbatim substring of its
+  needle (5/5); the three formatted-value cases no longer test formatting.
+- CSST validator: expected command must appear in the session-1 teaching.
+- Dataset validator now enforces the COF/NIMS/CSST integrity invariants, so a
+  future edit cannot silently reintroduce these defects.
+- Regression tests: echoing agent scores 0/15 COF; formatting variants pass;
+  a perfect agent still scores 100.
+
+### Changed
+- The score is unchanged for the baseline (30/100), but the dataset hashes for
+  COF and NIMS change. Reports from v0.2.1 are not comparable to v0.2.2.
+- `benchmarks/README.md` and `docs/methodology.md` document `expected_terms` and
+  the enforced integrity invariants.
+
 ## [0.2.1] - 2026-12-01
 
 ### Fixed
