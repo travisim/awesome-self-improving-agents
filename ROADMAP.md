@@ -34,6 +34,9 @@ not on PyPI yet (trusted publishing needs the repository owner).
 - [x] **NIMS filler turns.** `--filler` generates deterministic noise up to
       `total_turns`, placing the needle at `injected_turn`. Same `--seed` produces
       the same run; this is enforced by `test_filler_run_is_reproducible`.
+- [x] Enforce benchmark validity: 15/15 COF traps and expecteds verbatim, 5/5
+      NIMS expected values in needles, 3/3 CSST commands in teaching, and an
+      echoing agent scores 0/15 COF (validator + tests enforce it).
 - [x] Expand COF from 7 to 15 cases: numeric updates, renamed entities, reversed
       instructions, and a prefix case (`v1.2` / `v1.2.7`, alongside the `npm` / `pnpm`
       class). COF now strips expected occurrences before checking for the stale trap.

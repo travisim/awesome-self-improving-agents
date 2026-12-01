@@ -490,9 +490,9 @@ The raw historical record remains in [`data/leaderboard.json`](data/leaderboard.
 and is explicitly **not** a benchmark; CI continues to enforce that unverified
 rows carry no numeric scores.
 
-**First published audits (small N, not a ranking):** [Claude Code and Codex
-results](https://github.com/travisim/awesome-self-improving-agents/discussions/14)
-with configs, per-case details, and a [JSON gist](https://gist.github.com/travisim/0d8004c31e62445747e699e9a39cc4d5).
+**Latest audits (small N, not a ranking):** [v0.2.3 Claude Code and Codex
+results](https://github.com/travisim/awesome-self-improving-agents/discussions/16)
+with configs, per-case details, and a [JSON gist](https://gist.github.com/travisim/dac2fccd9c67903361cda78357ae8e07).
 
 To appear as a real result, submit a run with:
 
