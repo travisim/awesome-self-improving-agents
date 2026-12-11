@@ -358,6 +358,7 @@ and removals are welcome via issues and PRs.
 | [**Mem0**](https://github.com/mem0ai/mem0) | 69.5k | Personalized episodic + semantic | Hybrid vector + graph | Multi-tenant fact extraction with automatic add/update/delete of memories. |
 | [**Cognee**](https://github.com/topoteretes/cognee) | 33.6k | GraphRAG + entity triples | Neo4j / LanceDB / NetworkX | Deterministic graph pipelines for repeatable recall. |
 | [**Letta**](https://github.com/letta-ai/letta) (ex-MemGPT) | 25.5k | Hierarchical OS-style memory | Postgres / SQLite | Treats the context window as RAM and pages state to archival storage. |
+| [**Orkas**](https://github.com/Orkas-AI/Orkas) | 7.7k | Persistent project context and agent-specific learned memory | Local project files and agent memory by default | Agents reuse saved project goals, rules, memories, and files across conversations in a shared desktop workspace. |
 | [**Zep**](https://github.com/getzep/zep) | 5.0k | Temporal knowledge graph | Graph + vector | Time-aware graph that resolves entity facts across long timelines. [Deep dive](docs/zep-graphiti.md). |
 | [**HippoRAG**](https://github.com/OSU-NLP-Group/HippoRAG) | 4.1k | Hippocampal indexing graph | KG + Personalized PageRank | Multi-hop associative recall inspired by memory consolidation. [Deep dive](docs/hipporag.md). |
 | [**LangMem**](https://github.com/langchain-ai/langmem) | 1.8k | In-context + long-term episodic | LangGraph state | Memory SDK wired into stateful LangGraph agents. |
