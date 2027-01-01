@@ -394,6 +394,7 @@ Each entry links the canonical arXiv record; inclusion is not an endorsement.
 | [HippoRAG](https://arxiv.org/abs/2405.14831) | 2024 | Neurobiologically inspired long-term memory via PPR. |
 | [A-MEM](https://arxiv.org/abs/2502.12110) | 2025 | Zettelkasten-style agentic memory with link generation. |
 | [GraphRAG](https://arxiv.org/abs/2404.16130) | 2024 | Query-focused summarization over extracted entity graphs. |
+| [MixUA](https://arxiv.org/abs/2611.10439) | 2026 | Assigns lessons distilled from user-agent trajectories to a pair, user, agent, or global scope. |
 
 ### Reflection & in-context learning
 
