@@ -375,6 +375,7 @@ and removals are welcome via issues and PRs.
 | [**ExpeL**](https://github.com/LeapLabTHU/ExpeL) | 0.3k | Cross-task experience extraction into insights | Context + memory | Turns past trajectories into reusable natural-language lessons. |
 | [**Exo**](https://github.com/exoharness/exo) | 1.7k | Self-editing runtime harness with a protected mechanism layer | Harness policy + tools/context | Open-source, harness-agnostic agent runtime; its paper evaluates safe runtime self-modification on long-horizon tasks. |
 | [**Dream-RSI**](https://github.com/zhengkid/Dream-RSI) | 1.6k | Replay-simulator search over exploration policies | Exploration policy (meta-layer) | Official project page; Apache-2.0 code at [google-research/dream-rsi](https://github.com/google-research/dream-rsi). |
+| [**Spiral**](https://github.com/krautdawg/spiral-self-improvement-loops) | 0 | Re-ranks its proposals after checking in code and git history which earlier loops shipped | Its report file `SPIRAL.md` | Agent skill that ranks the self-improvement loops worth building in a code repo, each with a regression test, a separate judge and human approval. |
 
 ## Research Index
 
